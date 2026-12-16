@@ -38,7 +38,9 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 - By default, students fill column 1 from front to back, column 2 from back to front, and so on. You can also fill down each column, or across each row. Names can be sorted A to Z, and the admission number can be shown under each name.
 - Students over 30 are listed under the plan as "Not seated". A student whose subject code differs from the rest is flagged.
 - For several rooms in one file, add a **Venue** column (e.g. `03-08-28`); each venue gets its own page.
-- **Print** uses A4 landscape, one room per page. **Download seat plan (HTML)** saves a standalone page with search, print and a link to the timer.
+- **Print** uses A4 landscape, one room per page.
+- **Present (fit screen)** shows each room filling one landscape screen, in full screen, for casting from a laptop to a projector or TV. Press Esc or **Exit presentation** to return.
+- **Download seat plan (HTML)** saves a standalone page that opens in the same fit-to-screen layout on a landscape screen, one room per screen. A faint toolbar in the bottom-right corner (it shows on hover) has search, **Fit / scroll**, **Print** and a link to the timer.
 
 ### Sign sheet
 

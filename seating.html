@@ -45,6 +45,29 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 .searching .seats td{opacity:.2}
 .searching .seats td.hit{opacity:1;background:#fff3b0;outline:3px solid var(--red);outline-offset:-3px}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:0}
+.fitonly{display:none!important}.fit .fitonly{display:inline-flex!important}
+/* Fit mode (body.fit): each room fills one landscape screen, for casting to a projector or TV.
+   Sizes follow the smaller of screen width and height, so 16:9 and 16:10 both fit. */
+@media screen and (min-aspect-ratio:4/3){
+  .fit .wrap{padding:0!important;gap:0!important;min-height:0!important}
+  .fit .ctl,.fit .foot,.fit .top h1{display:none!important}
+  .fit .top{position:fixed;bottom:6px;right:8px;z-index:5;flex-wrap:nowrap;gap:6px;padding:6px;border-radius:10px;background:var(--panel);box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:.08;transition:opacity .2s}
+  .fit .top:hover,.fit .top:focus-within{opacity:1}
+  .fit .top .btn{min-height:36px;padding:0 12px;font-size:14px}
+  .fit .find{width:220px;flex:none}.fit .find input{height:36px;font-size:15px}
+  .fit .sheet{height:100vh;height:100dvh;max-width:none;border-radius:0;box-shadow:none;padding:2.2vh 2.5vw 2.4vh;margin:0!important}
+  .fit .sheet h2{font-size:min(4vw,6vh)}
+  .fit .sheet .cls{font-size:min(1.9vw,2.9vh);margin-top:.3vh}
+  .fit .sheet .sub{font-size:min(1.8vw,2.7vh);margin-top:0}
+  .fit .bar{font-size:min(1.25vw,2vh);padding:.6vh}
+  .fit .bar.front{margin-top:1.4vh}.fit .bar.back{margin-top:1.2vh}
+  .fit .room{flex:1;min-height:0;margin-top:.8vh;gap:min(.8vw,1.2vh)}
+  .fit .bags{width:min(2.4vw,3.8vh);font-size:min(1.05vw,1.7vh)}
+  .fit .scroll{height:100%;overflow:hidden}
+  .fit table.seats{height:100%;min-width:0}
+  .fit .seats td{height:20%;font-size:min(1.4vw,2.25vh);line-height:1.16;padding:.5vh .55vw}
+  .fit .over{font-size:min(1.05vw,1.7vh);margin-top:.5vh}
+}
 @media print{
   @page{size:A4 landscape;margin:10mm}
   body{background:#fff}
@@ -91,7 +114,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 <header class="top">
   <h1>Seat plan</h1>
   <div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div>
-  <a class="btn go noprint" id="timer" href="index.html">Countdown timer</a>
+  <span class="noprint" style="display:flex;gap:6px"><button class="btn fitonly" id="unfit">Exit presentation</button><a class="btn go" id="timer" href="index.html">Countdown timer</a></span>
 </header>
 
 <section class="ctl noprint" aria-label="Seat plan settings">
@@ -120,6 +143,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   </div>
   <div class="acts">
     <button class="btn go" id="save" disabled>Download seat plan (HTML)</button>
+    <button class="btn" id="present" disabled>Present (fit screen)</button>
     <button class="btn" id="print" disabled>Print</button>
     <button class="btn" id="sign" disabled>Download sign sheet (Excel)</button>
     <button class="btn" id="tpl">Download sample (Excel)</button>
@@ -285,7 +309,7 @@ function sheetHTML(C){
 let last='',lastTitle='';
 function build(){
   const has=!!rows;
-  ['save','print','clear','sign'].forEach(id=>$(id).disabled=!has);
+  ['save','print','clear','sign','present'].forEach(id=>$(id).disabled=!has);
   if(!has){$('plan').innerHTML='<div class="blank">Upload a class list to see the seat plan here.</div>';$('msg').className='hint';$('msg').textContent='No file loaded yet.';return}
   const L=pages(),total=L.reduce((n,C)=>n+C.people.length,0);
   if(!total){$('plan').innerHTML='<div class="blank">No names found in '+esc(fileName)+'.</div>';$('msg').className='hint err';$('msg').textContent='No names found. Check the first column holds the names, or head it "Name".';return}
@@ -305,12 +329,20 @@ function download(name,type,text){const a=document.createElement('a');a.href=URL
 $('save').onclick=()=>{
   const t=lastTitle,timer=$('timer').href;
   const doc=`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(t)}</title>\n`+
-    `<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">\n<style>${$('plan-css').textContent}\n.wrap{padding:clamp(12px,2.5vw,32px) max(3vw,12px);display:grid;gap:clamp(12px,2vw,24px)}</style>\n</head>\n<body>\n<div class="wrap">\n`+
-    `<header class="top noprint"><div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div><span style="display:flex;gap:6px"><button class="btn" onclick="print()">Print</button><a class="btn go" href="${esc(timer)}">Countdown timer</a></span></header>\n`+
+    `<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">\n<style>${$('plan-css').textContent}\n.wrap{padding:clamp(12px,2.5vw,32px) max(3vw,12px);display:grid;gap:clamp(12px,2vw,24px)}</style>\n</head>\n<body class="fit">\n<div class="wrap">\n`+
+    `<header class="top noprint"><div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div><span style="display:flex;gap:6px"><button class="btn" onclick="document.body.classList.toggle('fit')" title="Switch between one room per screen and a scrolling page">Fit / scroll</button><button class="btn" onclick="print()">Print</button><a class="btn go" href="${esc(timer)}">Countdown timer</a></span></header>\n`+
     `<main id="plan">${last}</main>\n</div>\n<script>\n${initSearch.toString()}\ninitSearch();\n<\/script>\n</body>\n</html>\n`;
   download(t.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')+'.html','text/html',doc);
 };
 $('print').onclick=()=>window.print();
+// Present: fit each room to the screen and go full screen; Esc or the button again returns.
+const present=on=>{document.body.classList.toggle('fit',on);$('present').textContent=on?'Exit presentation':'Present (fit screen)';
+  try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  if(on)document.querySelector('.sheet')?.scrollIntoView()};
+$('present').onclick=()=>present(!document.body.classList.contains('fit'));
+$('unfit').onclick=()=>present(false);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fit'))present(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fit'))present(false)});
 // ---------- Excel files: a small .xlsx writer, so the sheet carries A4 landscape print settings ----------
 // Upload format (the mark-entry sheet, with Remarks in place of Raw marks) and the sign sheet's columns.
 const XHEAD=['*Semester','*Subject code','*Component name','*Admission number','Student name','Class group','Remarks'];
