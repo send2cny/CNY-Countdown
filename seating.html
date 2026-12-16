@@ -28,15 +28,16 @@ button,input,select{font:inherit;color:inherit}
 .sheet+.sheet{margin-top:clamp(16px,3vw,32px)}
 .sheet h2{margin:0;text-align:center;font:700 clamp(24px,3.4vw,44px)/1.15 "Inter Tight",Inter,sans-serif}
 .sheet .sub{margin:2px 0 0;text-align:center;font-size:clamp(17px,2.2vw,30px);line-height:1.25}
+.sheet .subj{margin:4px 0 0;text-align:center;font-weight:600;font-size:clamp(19px,2.5vw,34px);line-height:1.2}
 .bar{background:#222;color:#fff;text-align:center;font-weight:700;letter-spacing:.04em;font-size:clamp(14px,1.5vw,20px);padding:8px;border-radius:2px}
 .bar.front{margin-top:clamp(16px,3vw,44px)}
 .bar.back{margin-top:clamp(28px,6vw,120px)}
 .room{display:flex;gap:clamp(6px,1vw,14px);margin-top:6px;align-items:stretch}
-.room.bags-left{flex-direction:row-reverse}
 .bags{background:#222;color:#fff;font-weight:700;letter-spacing:.2em;writing-mode:vertical-rl;text-orientation:upright;display:flex;align-items:center;justify-content:center;width:clamp(26px,3vw,40px);font-size:clamp(12px,1.3vw,17px);border-radius:2px}
 .scroll{flex:1;overflow-x:auto}
 table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fixed}
 .seats td{border:1.5px solid #000;vertical-align:top;padding:6px 10px;height:clamp(64px,7vw,100px);font-size:clamp(14px,1.55vw,21px);line-height:1.3;overflow-wrap:anywhere;transition:opacity .15s}
+.seats td .no{float:right;margin:0 -4px 4px 8px;min-width:1.9em;padding:2px 5px;border:1.5px solid #000;border-radius:4px;text-align:center;font:700 .72em/1.1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
 .seats td small{display:block;font-size:.72em;color:#444;font-variant-numeric:tabular-nums}
 .over{margin:12px 0 0;font-size:14px;color:#b00}
 .searching .seats td{opacity:.2}
@@ -48,11 +49,11 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   .noprint,.find,.top{display:none!important}
   .wrap{padding:0!important;gap:0!important}
   .sheet{box-shadow:none;padding:0;max-width:none;break-after:page;margin:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sheet h2{font-size:30pt}.sheet .sub{font-size:20pt}
-  .bar{font-size:13pt}.bar.front{margin-top:8mm}.bar.back{margin-top:12mm}
+  .sheet h2{font-size:28pt}.sheet .subj{font-size:20pt}.sheet .sub{font-size:17pt}
+  .bar{font-size:13pt}.bar.front{margin-top:6mm}.bar.back{margin-top:8mm}
   .bags{width:9mm;font-size:11pt}
   table.seats{min-width:0}
-  .seats td{height:22mm;font-size:14pt}
+  .seats td{height:21mm;font-size:13.5pt}
 }
 </style>
 <style>
@@ -69,6 +70,8 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 .f input,.f select{max-width:100%;height:44px;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .f input.s{width:72px;text-align:center;font-variant-numeric:tabular-nums}
 .f input.m{width:150px}
+.f input.w{width:min(260px,80vw)}
+.f input.c{width:100px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
@@ -93,7 +96,13 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
     <label class="drop" id="drop"><input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload the class list (CSV or Excel)</b><span>Name and admin number. Click to choose, or drop the file here.</span></label>
   </div>
   <div class="row">
-    <label class="f">Class<input id="cls" class="m" maxlength="40" placeholder="PC08"></label>
+    <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Physics"></label>
+    <label class="f">Subject code<input id="code" class="m" maxlength="30" placeholder="6091"></label>
+    <label class="f">Class 1<input id="c1" class="c" maxlength="20" placeholder="PC08"></label>
+    <label class="f">Class 2<input id="c2" class="c" maxlength="20"></label>
+    <label class="f">Class 3<input id="c3" class="c" maxlength="20"></label>
+  </div>
+  <div class="row">
     <label class="f">Blk<input id="blk" class="s" maxlength="6" placeholder="03"></label>
     <label class="f">Level<input id="lvl" class="s" maxlength="6" placeholder="08"></label>
     <label class="f">Room<input id="rm" class="s" maxlength="8" placeholder="28"></label>
@@ -105,7 +114,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
       <option value="down">Down each column</option>
       <option value="across">Across each row from the front</option>
     </select></label>
-    <label class="f">Bags at<select id="bags"><option value="right">Right side</option><option value="left">Left side</option></select></label>
+    <label class="f">Bags at<select id="bags"><option value="both">Both sides</option><option value="left">Left side</option><option value="right">Right side</option></select></label>
     <label class="chk"><input id="sort" type="checkbox"> Sort names A to Z</label>
     <label class="chk"><input id="adm" type="checkbox"> Show admin no.</label>
   </div>
@@ -118,14 +127,14 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   <p class="hint" id="msg" role="status">No file loaded yet.</p>
   <details class="how">
     <summary>What the file should look like</summary>
-    <p>One student per row, with headings <b>Name</b> and <b>Admin No</b> in the first row (headings are optional: without them the first column is the name and the second the admin number). Each class holds up to 30 students: 5 rows of 6 seats.</p>
-    <p>To make plans for several classes from one file, add a <b>Class</b> column, and optionally a <b>Venue</b> column such as <code>03-08-28</code>. Each class gets its own page.</p>
+    <p>One student per row, with headings <b>Name</b> and <b>Admin No</b> in the first row (headings are optional: without them the first column is the name and the second the admin number). A room holds up to 30 students: 5 rows of 6 seats, numbered 1 to 30 in the seating order.</p>
+    <p>When 2 or 3 classes share the room, add a <b>Class</b> column: the classes fill the title if the Class boxes are empty, and each seat shows its class. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
     <p>The file is read in your browser and never uploaded anywhere.</p>
   </details>
 </section>
 
 <main id="plan"><div class="blank">Upload a class list to see the seat plan here.</div></main>
-<p class="foot noprint">Print uses A4 landscape, one class per page.</p>
+<p class="foot noprint">Print uses A4 landscape, one room per page.</p>
 </div>
 
 <script>
@@ -186,7 +195,7 @@ async function readFile(f){
     rows=clean;fileName=f.name;
     store.set('seat-rows',JSON.stringify(rows));store.set('seat-file',fileName);
     // Guess the class from the file name ("PC08.csv", "PC08 class list.xlsx") unless one was typed.
-    if(!$('cls').value){const m=f.name.match(/[A-Za-z]{1,4}\s?\d{1,3}[A-Za-z]?/);if(m){$('cls').value=m[0].replace(/\s/,'').toUpperCase();store.set('seat-cls',$('cls').value)}}
+    if(!$('c1').value){const m=f.name.match(/[A-Za-z]{1,4}\s?\d{1,3}[A-Za-z]?/);if(m){$('c1').value=m[0].replace(/\s/,'').toUpperCase();store.set('seat-c1',$('c1').value)}}
     build();
   }catch(e){
     msg.className='hint err';
@@ -211,20 +220,21 @@ function mapHeader(h){
   h.forEach((c,i)=>{const k=c.toLowerCase().replace(/\s+/g,' ').trim();for(const f in FIELDS)if(m[f]===undefined&&FIELDS[f].test(k)){m[f]=i;break}});
   return m;
 }
-function classes(){
+// One page per venue (a single page when there is no Venue column).
+function pages(){
   let h=mapHeader(rows[0]),body=rows.slice(1);
   if(h.name===undefined){h={name:0,adm:rows[0].length>1?1:undefined};body=rows}
   const map=new Map();
   for(const r of body){
     const name=r[h.name]||'',adm=h.adm!==undefined?r[h.adm]:'';
     if(!name&&!adm)continue;
-    const c=(h.cls!==undefined&&r[h.cls])||'';
-    if(!map.has(c))map.set(c,{cls:c,venue:'',people:[]});
-    const C=map.get(c);
-    if(!C.venue&&h.venue!==undefined&&r[h.venue])C.venue=r[h.venue];
-    C.people.push({name,adm});
+    const venue=(h.venue!==undefined&&r[h.venue])||'',cls=(h.cls!==undefined&&r[h.cls])||'';
+    if(!map.has(venue))map.set(venue,{venue,classes:[],people:[]});
+    const P=map.get(venue);
+    if(cls&&!P.classes.includes(cls))P.classes.push(cls);
+    P.people.push({name,adm,cls});
   }
-  return [...map.values()].sort((a,b)=>a.cls.localeCompare(b.cls,undefined,{numeric:true}));
+  return [...map.values()].sort((a,b)=>a.venue.localeCompare(b.venue,undefined,{numeric:true}));
 }
 // Seat i (0-based, in seating order) -> [row from the front, column from the left]
 function place(i,order){
@@ -239,18 +249,26 @@ function address(C){
   const typed=[$('blk').value,$('lvl').value,$('rm').value].map(v=>v.trim()).filter(Boolean).map(pad).join('-');
   return [C.venue||typed,$('kind').value.trim()].filter(Boolean).join(' / ');
 }
+function classList(P){const t=['c1','c2','c3'].map(id=>$(id).value.trim()).filter(Boolean);return(t.length?t:P.classes).join(', ')}
 function sheetHTML(C){
   const order=$('order').value,showAdm=$('adm').checked;
   let people=C.people.slice();
   if($('sort').checked)people.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
   const grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-  people.slice(0,MAX).forEach((p,i)=>{const[r,c]=place(i,order);grid[r][c]=p});
-  const extra=people.slice(MAX);
-  const body=grid.map(row=>'<tr>'+row.map(p=>p?`<td data-k="${esc((p.name+' '+p.adm).toLowerCase())}">${esc(p.name)}${showAdm&&p.adm?`<small>${esc(p.adm)}</small>`:''}</td>`:'<td></td>').join('')+'</tr>').join('');
-  const cls=C.cls||$('cls').value.trim(),addr=address(C);
-  return `<section class="sheet"><h2>Seating Plan${cls?' for '+esc(cls):''}</h2>${addr?`<p class="sub">${esc(addr)}</p>`:''}`+
+  // Seats are numbered 1 to 30 in the seating order, so student n sits in seat n.
+  for(let i=0;i<MAX;i++){const[r,c]=place(i,order);grid[r][c]={n:i+1,p:people[i]}}
+  const extra=people.slice(MAX),showCls=C.classes.length>1;
+  const body=grid.map(row=>'<tr>'+row.map(({n,p})=>{
+    const no=`<span class="no" title="Seat ${n}">${n}</span>`;
+    if(!p)return`<td>${no}</td>`;
+    const sub=[showAdm&&p.adm,showCls&&p.cls].filter(Boolean).map(esc).join(' · ');
+    return`<td data-k="${esc((p.name+' '+p.adm+' '+p.cls).toLowerCase())}">${no}${esc(p.name)}${sub?`<small>${sub}</small>`:''}</td>`;
+  }).join('')+'</tr>').join('');
+  const cls=classList(C),subj=[$('subj').value.trim(),$('code').value.trim()].filter(Boolean).join(' / '),addr=address(C),bags=$('bags').value;
+  const bag='<div class="bags" aria-label="Bags">BAGS</div>';
+  return `<section class="sheet"><h2>Seating Plan${cls?' for '+esc(cls):''}</h2>${subj?`<p class="subj">${esc(subj)}</p>`:''}${addr?`<p class="sub">${esc(addr)}</p>`:''}`+
     `<div class="bar front">▼ FRONT ▼</div>`+
-    `<div class="room${$('bags').value==='left'?' bags-left':''}"><div class="scroll"><table class="seats"><tbody>${body}</tbody></table></div><div class="bags" aria-label="Bags">BAGS</div></div>`+
+    `<div class="room">${bags!=='right'?bag:''}<div class="scroll"><table class="seats"><tbody>${body}</tbody></table></div>${bags!=='left'?bag:''}</div>`+
     (extra.length?`<p class="over">Not seated (only ${MAX} seats): ${extra.map(p=>esc(p.name)).join(', ')}</p>`:'')+
     `<div class="bar back">▲ BACK ▲</div></section>`;
 }
@@ -259,16 +277,16 @@ function build(){
   const has=!!rows;
   ['save','print','clear'].forEach(id=>$(id).disabled=!has);
   if(!has){$('plan').innerHTML='<div class="blank">Upload a class list to see the seat plan here.</div>';$('msg').className='hint';$('msg').textContent='No file loaded yet.';return}
-  const L=classes(),total=L.reduce((n,C)=>n+C.people.length,0);
+  const L=pages(),total=L.reduce((n,C)=>n+C.people.length,0);
   if(!total){$('plan').innerHTML='<div class="blank">No names found in '+esc(fileName)+'.</div>';$('msg').className='hint err';$('msg').textContent='No names found. Check the first column holds the names, or head it "Name".';return}
   last=L.map(sheetHTML).join('');$('plan').innerHTML=last;
-  lastTitle='Seating Plan'+(L.length===1&&(L[0].cls||$('cls').value.trim())?' '+(L[0].cls||$('cls').value.trim()):'');
+  lastTitle=['Seating Plan',$('code').value.trim()||$('subj').value.trim(),L.length===1?classList(L[0]).replace(/,\s*/g,'-'):''].filter(Boolean).join(' ');
   const big=L.filter(C=>C.people.length>MAX);
   $('msg').className=big.length?'hint err':'hint';
-  $('msg').textContent=`${fileName}: ${total} student${total>1?'s':''}${L.length>1?' in '+L.length+' classes':''}.`+(big.length?` ${big.map(C=>(C.cls||'This class')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'');
+  $('msg').textContent=`${fileName}: ${total} student${total>1?'s':''}${L.length>1?' in '+L.length+' venues':''}.`+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'');
   $('q').dispatchEvent(new Event('input'));
 }
-const KEEP=['cls','blk','lvl','rm','kind','order','bags','sort','adm'];
+const KEEP=['subj','code','c1','c2','c3','blk','lvl','rm','kind','order','bags','sort','adm'];
 KEEP.forEach(id=>{const el=$(id);el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',()=>{store.set('seat-'+id,el.type==='checkbox'?(el.checked?'1':''):el.value);if(rows)build()})});
 
 // ---------- actions ----------
@@ -282,10 +300,11 @@ $('save').onclick=()=>{
   download(t.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')+'.html','text/html',doc);
 };
 $('print').onclick=()=>window.print();
-$('tpl').onclick=()=>download('class-list-template.csv','text/csv','Name,Admin No\r\nAbdul Aleem,2301234A\r\nAng Yi Zhe,2301235B\r\nBrandon Lee Zheng Wei,2301236C\r\n');
+$('tpl').onclick=()=>download('class-list-template.csv','text/csv','Name,Admin No,Class\r\nAbdul Aleem,2301234A,PC08\r\nAng Yi Zhe,2301235B,PC08\r\nBrandon Lee Zheng Wei,2301236C,PC09\r\n');
 $('clear').onclick=()=>{rows=null;fileName='';['seat-rows','seat-file'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------
+if(store.get('seat-c1')===null&&store.get('seat-cls'))store.set('seat-c1',store.get('seat-cls'));
 KEEP.forEach(id=>{const v=store.get('seat-'+id),el=$(id);if(v===null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===v))el.value=v});
 try{const r=JSON.parse(store.get('seat-rows'));if(Array.isArray(r)&&r.length){rows=r;fileName=store.get('seat-file')||'Saved list'}}catch(e){}
 build();
