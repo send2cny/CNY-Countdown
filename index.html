@@ -67,7 +67,7 @@ button,input{font:inherit;color:inherit}
 .set input{width:76px;height:44px;font-size:18px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-variant-numeric:tabular-nums}
 .set input:disabled{opacity:.5}
 .pre{display:flex;flex-wrap:wrap;gap:6px}
-.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--mute)}
 .btn:disabled{opacity:.45;cursor:default}
 .go{background:var(--ink);color:var(--panel);border-color:var(--ink);min-width:110px;font-weight:600}
@@ -92,6 +92,7 @@ button,input{font:inherit;color:inherit}
     <button class="btn go" id="go">Start</button>
     <button class="btn" id="reset">Reset</button>
     <button class="btn" id="full">Fullscreen</button>
+    <a class="btn" id="seats" href="seating.html">Seat plan</a>
   </div>
 </section>
 <p class="hint" id="msg">Sync: set the duration and the time it started (e.g. 9:00 for 1 hour), then press Sync to show the time actually left.</p>
