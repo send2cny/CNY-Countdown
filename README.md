@@ -15,14 +15,16 @@ A full-screen countdown timer for exams, events and presentations, in a single s
 
 ## Seat plan (`seating.html`)
 
-Open `seating.html`, or click **Seat plan** on the timer, and upload a CSV or Excel list. The page draws the room layout, and its **Countdown timer** button brings you back.
+Open `seating.html`, or click **Seat plan** on the timer, and upload the class list as a CSV or Excel file. The page draws a printable classroom seating plan, and its **Countdown timer** button brings you back.
 
-- The first row holds column headings. Only **Name** is required. **ID**, **Seat** (`A1`, `3-5` or a plain number), **Row**/**Column**, **Room** and **Note** are used when present.
-- People without a seat fill the free seats in file order. Set "Seats per row" and "Aisle every" to match the room.
-- Each room gets its own plan, and prints on its own page.
-- Search by name, ID or seat to highlight it.
-- **Download seat plan (HTML)** saves a standalone page with the plan, search and a link to the timer.
-- **Download template CSV** gives a starting file.
+- The list needs only the student's **Name** and **Admin No**. Headings are optional: without them, the first column is the name and the second is the admin number.
+- Each class gets a 5 × 6 grid (30 seats), with **FRONT** and **BACK** bars and a **BAGS** strip on the left or right side.
+- The title reads "Seating Plan for PC08", with the venue underneath as blk-level-room, e.g. "03-08-28 / Classroom". The class is guessed from the file name and can be typed in.
+- By default, students fill column 1 from front to back, column 2 from back to front, and so on. You can also fill down each column, or across each row. Names can be sorted A to Z, and the admin number can be shown under each name.
+- Students over 30 are listed under the plan as "Not seated".
+- For several classes in one file, add a **Class** column, and optionally a **Venue** column (e.g. `03-08-28`). Each class gets its own page.
+- Search by name or admin number to highlight a seat.
+- **Print** uses A4 landscape, one class per page. **Download seat plan (HTML)** saves a standalone page with search, print and a link to the timer.
 - Files are read in the browser and never uploaded. Excel files are read with [SheetJS](https://sheetjs.com) (Apache 2.0), bundled in `vendor/` so it works offline.
 
 ## Keyboard shortcuts
