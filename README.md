@@ -23,8 +23,8 @@ Open `seating.html` and upload the class lists. The page draws a seat plan for e
 ### Batch upload and invigilation roster
 
 - **Class lists:** choose or drop any number of files at once, or one file with many classes. Each class becomes its own room. Uploading a file with the same name again replaces it.
-- **Invigilation roster (optional):** a sheet with the columns **Location**, **Subject**, **Class #** and **Invigilator** (title rows above the headings are fine). Each class takes its location (`03-08-35 / Classroom` becomes `03-08-35`) and invigilator from it, and classes sharing a location share a room. Rows without a matching class list, like examiners or spares, are ignored. The roster's subject fills in the short name.
-- The room list shows each room's location, classes, number of students and invigilator, and flags classes missing from the roster.
+- **Invigilation roster (optional):** a sheet with the columns **Date**, **Location**, **Subject**, **Class #** and **Invigilator** (title rows above the headings are fine). Each class takes its location (`03-08-35 / Classroom` becomes `03-08-35`), date and invigilator from it. The date is shown on the seat plan and timer; the invigilator's name is not shown on the plan, it only names the room package file and appears in the room list. Classes sharing a location share a room. Rows without a matching class list, like examiners or spares, are ignored. The roster's subject fills in the short name.
+- The room list shows each room's location, classes, number of students, date and invigilator, and flags classes missing from the roster.
 
 ### Room packages
 

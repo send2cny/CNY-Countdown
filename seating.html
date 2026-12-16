@@ -138,7 +138,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 <section class="ctl noprint" aria-label="Seat plan settings">
   <div class="row">
     <label class="drop" id="drop"><input id="file" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload class lists (Excel or CSV)</b><span>One or more files, same columns as the sample. Each class becomes its own room. Click to choose, or drop the files here.</span></label>
-    <label class="drop" id="drop2"><input id="roster" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Invigilation roster (optional, Excel or CSV)</b><span>Columns Location, Subject, Class #, Invigilator. Sets each class's room and invigilator.</span></label>
+    <label class="drop" id="drop2"><input id="roster" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Invigilation roster (optional, Excel or CSV)</b><span>Columns Date, Location, Subject, Class #, Invigilator. Sets each class's room and date.</span></label>
   </div>
   <div class="row">
     <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Internet of Things Security"></label>
@@ -173,7 +173,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   <details class="how">
     <summary>What the file should look like</summary>
     <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and <b>Remarks</b> (optional; a <b>Raw marks</b> column is ignored). Headings may start with <code>*</code>. Press <b>Sample ClassList</b> for a class list to copy, and <b>Sample Roster</b> for an invigilation roster.</p>
-    <p>Upload all the class lists at once (or one file with many classes). Each class becomes its own room. With the invigilation roster, each class takes its location (<code>03-08-35 / Classroom</code> becomes <code>03-08-35</code>) and invigilator from it, and classes sharing a location share a room. Without it, a <b>Venue</b> column does the same.</p>
+    <p>Upload all the class lists at once (or one file with many classes). Each class becomes its own room. With the invigilation roster, each class takes its location (<code>03-08-35 / Classroom</code> becomes <code>03-08-35</code>), date and invigilator from it. The date shows on the seat plan; the invigilator's name only names the room package and is not shown on the plan; and classes sharing a location share a room. Without it, a <b>Venue</b> column does the same.</p>
     <p><b>Room packages</b>: each room gets one HTML file with its seat plan and the countdown timer, for the invigilator to open on the classroom laptop. The <b>Seat plan</b> button (or the P key) switches between them, and the countdown keeps running. Download one room's package from the list, or all of them as a ZIP.</p>
     <p>The subject code fills in from the file, and the component and semester show under the title. When the class group is like <code>PC01; EC01</code>, the first group (<code>PC01</code>) is shown on the seat. A room holds up to 30 students, numbered 1 to 30 in the seating order.</p>
     <p><b>Print sign sheet</b> prints it straight from the browser, and <b>Download sign sheet (Excel)</b> saves it. Both list the students in seat order with columns <b>Seat No</b>, <b>Class</b>, <b>Admission number</b>, <b>Student name</b>, <b>Remarks</b> (filled from the upload) and <b>Signature</b>, set to print on A4 portrait with all 30 students on one page.</p>
@@ -232,8 +232,10 @@ async function readExcel(buf){
     try{await loadScript('vendor/xlsx.full.min.js')}
     catch(e){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}
   }
-  const wb=XLSX.read(buf,{type:'array'});
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+  const wb=XLSX.read(buf,{type:'array',cellNF:true}),ws=wb.Sheets[wb.SheetNames[0]];
+  // Show date cells the same way whatever their Excel format, e.g. "Mon 12 Oct 2026" (never 10/12/26).
+  for(const k in ws){const c=ws[k];if(k[0]!=='!'&&c&&c.t==='n'&&c.z&&XLSX.SSF.is_date(c.z))c.w=XLSX.SSF.format('ddd d mmm yyyy',c.v)}
+  return XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
 }
 // Every class list is turned into these columns, so files with different layouts can be combined.
 const CANON=['Semester','Subject code','Component name','Admission number','Student name','Class group','Remarks','Venue'],KEYS=['sem','code','comp','adm','name','cls','rem','venue'];
@@ -270,18 +272,18 @@ async function readFiles(list){
   build();
   if(bad.length){msg.className='hint err';msg.textContent=bad.join(' ')+' '+msg.textContent}
 }
-// The invigilation roster: Location, Subject, Class #, Invigilator (headings may sit below a title row).
+// The invigilation roster: Date, Location, Subject, Class #, Invigilator (headings may sit below a title row).
 async function readRoster(f){
   try{
     const data=await readData(f);
     const hi=data.findIndex(r=>r.some(c=>/^class\s*(#|no\.?|number)?$/i.test(c))&&r.some(c=>/^invigilator$/i.test(c)));
     if(hi<0)throw new Error('No heading row with "Class #" and "Invigilator" found in '+f.name+'.');
     const H=data[hi].map(c=>c.toLowerCase().trim()),col=re=>H.findIndex(c=>re.test(c));
-    const ci=col(/^class\s*(#|no\.?|number)?$/),li=col(/^(location|venue|room)$/),si=col(/^subject$/),ii=col(/^invigilator$/);
+    const ci=col(/^class\s*(#|no\.?|number)?$/),li=col(/^(location|venue|room)$/),si=col(/^subject$/),ii=col(/^invigilator$/),di=col(/^((exam|test|paper)\s+)?date$/);
     const R={};
     for(const r of data.slice(hi+1)){
       const c=(r[ci]||'').trim().toUpperCase();if(!c||R[c])continue;
-      R[c]={loc:li<0?'':(r[li]||'').split(/\s+\/\s+/)[0].trim(),subj:si<0?'':r[si]||'',inv:ii<0?'':r[ii]||''};
+      R[c]={loc:li<0?'':(r[li]||'').split(/\s+\/\s+/)[0].trim(),subj:si<0?'':r[si]||'',inv:ii<0?'':r[ii]||'',date:di<0?'':(r[di]||'').trim()};
     }
     if(!Object.keys(R).length)throw new Error('No classes found under the "Class #" heading in '+f.name+'.');
     roster=R;rosterName=f.name;store.set('seat-roster',JSON.stringify({name:f.name,R}));
@@ -322,9 +324,9 @@ function pages(){
     if(!name&&!adm)continue;
     const clsFull=get(r,'cls'),cls=clsFull.split(/[;,/]/)[0].trim(),R=roster&&roster[cls.toUpperCase()];
     const venue=(R&&R.loc)||get(r,'venue'),key=venue||cls;
-    if(!map.has(key))map.set(key,{venue,classes:[],comps:[],sems:[],invs:[],people:[]});
+    if(!map.has(key))map.set(key,{venue,classes:[],comps:[],sems:[],invs:[],dates:[],people:[]});
     const P=map.get(key),add=(k,v)=>{if(v&&!P[k].includes(v))P[k].push(v)};
-    add('classes',cls);add('comps',get(r,'comp'));add('sems',get(r,'sem'));if(R)add('invs',R.inv);
+    add('classes',cls);add('comps',get(r,'comp'));add('sems',get(r,'sem'));if(R){add('invs',R.inv);add('dates',R.date)}
     P.people.push({name,adm,cls,clsFull,sem:get(r,'sem'),code:get(r,'code'),comp:get(r,'comp'),rem:get(r,'rem')});
   }
   const k=P=>P.classes[0]||P.venue;
@@ -361,7 +363,7 @@ function sheetHTML(C){
   }).join('')+'</tr>').join('');
   const cls=classList(C),subj=subject(),addr=address(C),bags=$('bags').value,info=[subj?cls:'',C.comps.join(', '),C.sems.join(', ')].filter(Boolean).join(' · ');
   const bag='<div class="bags" aria-label="Bags">BAGS</div>';
-  return `<section class="sheet"><h2>${esc(subj||cls||'Seat plan')}</h2>${info?`<p class="cls">${esc(info)}</p>`:''}${addr||C.invs.length?`<p class="sub">${esc([addr,C.invs.length?'Invigilator: '+C.invs.join(', '):''].filter(Boolean).join(' · '))}</p>`:''}`+
+  return `<section class="sheet"><h2>${esc(subj||cls||'Seat plan')}</h2>${info?`<p class="cls">${esc(info)}</p>`:''}${addr||C.dates.length?`<p class="sub">${esc([addr,C.dates.join(', ')].filter(Boolean).join(' · '))}</p>`:''}`+
     `<div class="bar front">▼ FRONT ▼</div>`+
     `<div class="room">${bags!=='right'?bag:''}<div class="scroll"><table class="seats"><tbody>${body}</tbody></table></div>${bags!=='left'?bag:''}</div>`+
     (extra.length?`<p class="over">Not seated (only ${MAX} seats): ${extra.map(p=>esc(p.name)).join(', ')}</p>`:'')+
@@ -403,7 +405,7 @@ const packageName=P=>fileSafe([roomTag(P),P.invs[0]].filter(Boolean).join(' ').r
 function packageDoc(P){
   const js=v=>JSON.stringify(v).replace(/</g,'\\u003c'),tag=roomTag(P),cls=classList(P);
   const o={key:'pk-'+tag.replace(/[^\w-]+/g,'_'),title:tag+' · Countdown',keys:' · P seat plan',
-    lines:[[$('short').value.trim()||$('code').value.trim(),cls].filter(Boolean).join(' · '),[P.comps.join(', '),address(P)].filter(Boolean).join(' · ')]};
+    lines:[[$('short').value.trim()||$('code').value.trim(),cls].filter(Boolean).join(' · '),[P.comps.join(', '),address(P),P.dates.join(', ')].filter(Boolean).join(' · ')]};
   return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(tag)} · Seat plan and timer</title>\n`+
     `<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">\n`+
     `<style>${$('plan-css').textContent}\nhtml,body{height:100%}[hidden]{display:none!important}#tv{min-height:100%;display:flex;flex-direction:column}#tv>.tm-wrap{flex:1}</style>\n</head>\n<body>\n`+
@@ -414,8 +416,8 @@ function packageDoc(P){
 }
 const canPack=()=>typeof mountTimer==='function';
 function showRooms(L){
-  $('rooms').innerHTML=`<table class="rooms"><thead><tr><th>Room</th><th>Class</th><th>Students</th><th>Invigilator</th><th></th></tr></thead><tbody>`+
-    L.map((P,i)=>`<tr><td>${esc(address(P)||'–')}</td><td>${esc(classList(P)||'–')}</td><td class="n">${P.people.length}${P.people.length>MAX?' (over '+MAX+')':''}</td><td>${esc(P.invs.join(', ')||'–')}</td><td><button class="btn" data-pk="${i}"${canPack()?'':' disabled'}>Download package</button></td></tr>`).join('')+'</tbody></table>';
+  $('rooms').innerHTML=`<table class="rooms"><thead><tr><th>Room</th><th>Class</th><th>Students</th><th>Date</th><th>Invigilator</th><th></th></tr></thead><tbody>`+
+    L.map((P,i)=>`<tr><td>${esc(address(P)||'–')}</td><td>${esc(classList(P)||'–')}</td><td class="n">${P.people.length}${P.people.length>MAX?' (over '+MAX+')':''}</td><td>${esc(P.dates.join(', ')||'–')}</td><td>${esc(P.invs.join(', ')||'–')}</td><td><button class="btn" data-pk="${i}"${canPack()?'':' disabled'}>Download package</button></td></tr>`).join('')+'</tbody></table>';
 }
 $('rooms').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;const P=rooms[+b.dataset.pk];saveBlob(packageName(P),new Blob([packageDoc(P)],{type:'text/html'}))};
 $('zipall').onclick=()=>{
@@ -497,11 +499,11 @@ $('tpl').onclick=()=>{
   saveBlob('Sample-ClassList.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
 };
 // Sample roster for the made-up classes in the sample class list.
-$('tplr').onclick=()=>saveBlob('Sample-Roster.xlsx',xlsx([['Location','Subject','Class #','Invigilator','Invigilator Dept','Remark'],
-  ['','IOTS','','Examiner Name','ABC','Examiner'],
-  ['03-08-28 / Classroom','IOTS','PC08','Invigilator One','ABC',''],
-  ['03-08-30 / Classroom','IOTS','PC09','Invigilator Two','DEF','Replaced Invigilator Three'],
-  ['03-08-32 / Classroom','IOTS','Spare','','','Back up']],'Sample invigilation roster for the seat plan',{widths:[24,10,9,24,16,28],headH:22,rowH:20}));
+$('tplr').onclick=()=>saveBlob('Sample-Roster.xlsx',xlsx([['Date','Location','Subject','Class #','Invigilator','Invigilator Dept','Remark'],
+  ['Mon 12 Oct 2026','','IOTS','','Examiner Name','ABC','Examiner'],
+  ['Mon 12 Oct 2026','03-08-28 / Classroom','IOTS','PC08','Invigilator One','ABC',''],
+  ['Mon 12 Oct 2026','03-08-30 / Classroom','IOTS','PC09','Invigilator Two','DEF','Replaced Invigilator Three'],
+  ['Mon 12 Oct 2026','03-08-32 / Classroom','IOTS','Spare','','','Back up']],'Sample invigilation roster for the seat plan',{widths:[17,24,10,9,24,16,28],headH:22,rowH:20}));
 $('clear').onclick=()=>{rows=null;files=[];roster=null;rosterName='';['seat-rows','seat-file','seat-files','seat-roster','seat-export'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------
