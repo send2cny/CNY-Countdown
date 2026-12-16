@@ -329,8 +329,8 @@ function zip(files){
 const xe=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function xlsx(data,title){
   const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-  const W=[29,12,17,18,38,13,46],col=i=>String.fromCharCode(65+i);
-  const rowsX=data.map((r,ri)=>`<row r="${ri+1}" ht="${ri?32:22}" customHeight="1">`+r.map((v,ci)=>`<c r="${col(ci)}${ri+1}" s="${ri?2:1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')+'</row>').join('');
+  const W=[30,15,19,20,38,14,44],col=i=>String.fromCharCode(65+i);
+  const rowsX=data.map((r,ri)=>`<row r="${ri+1}" ht="${ri?32:30}" customHeight="1">`+r.map((v,ci)=>`<c r="${col(ci)}${ri+1}" s="${ri?2:1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')+'</row>').join('');
   const sheet=X+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${col(W.length-1)}${data.length}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`+
     `<cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsX}</sheetData>`+
     `<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.7" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>`+
