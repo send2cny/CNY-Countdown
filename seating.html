@@ -141,9 +141,9 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
     <label class="drop" id="drop2"><input id="roster" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Invigilation roster (optional, Excel or CSV)</b><span>Columns Date, Location, Subject, Class #, Invigilator. Sets each class's room and date.</span></label>
   </div>
   <div class="row">
-    <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Internet of Things Security"></label>
-    <label class="f">Short name<input id="short" class="c" maxlength="20" placeholder="IOTS"></label>
-    <label class="f">Subject code<input id="code" class="c" maxlength="30" placeholder="CAN1C03"></label>
+    <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Smart Widget Systems"></label>
+    <label class="f">Short name<input id="short" class="c" maxlength="20" placeholder="SMWS"></label>
+    <label class="f">Subject code<input id="code" class="c" maxlength="30" placeholder="ZZW1X01"></label>
   </div>
   <div class="row">
     <label class="f">Blk<input id="blk" class="s" maxlength="6" placeholder="03"></label>
@@ -494,16 +494,15 @@ $('sign').onclick=()=>{
     xlsx(data,title,{portrait:true,widths:[7,8,11,34,13,20],center:[0,1,2],headH:30,rowH:23,fitH:null,breaks}));
 };
 $('tpl').onclick=()=>{
-  const S='AY2026/2027 October Semester',fake=[['2601001A','ALEX TAN WEI MING','PC08; EC01'],['2601002B','BELLA LIM HUI MIN','PC08; EC01'],['2601003C','CHANDRA KUMAR S/O RAJAN','PC08; EC01'],['2601004D','DANIEL ONG JUN JIE','PC08; EC01'],['2601005E','ETHAN GOH KAI WEN','PC08; EC01'],
-    ['2601006F','FARAH BINTE AHMAD','PC09; EC01'],['2601007G','GRACE CHUA XIN YI','PC09; EC01'],['2601008H','LEE HAO RAN, HENRY','PC09; EC01'],['2601009J','ISAAC NG ZHI HAO','PC09; EC01'],['2601010K','JASMINE TAY LI TING','PC09; EC01']];
-  saveBlob('Sample-ClassList.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
+  const S='AY2026/2027 October Semester',fake=[['9900001A','Student1','PC08; EC01'],['9900002B','Student2','PC08; EC01'],['9900003C','Student3','PC08; EC01'],['9900004D','Student4','PC08; EC01'],['9900005E','Student5','PC08; EC01'],['9900006F','Student6','PC09; EC01'],['9900007G','Student7','PC09; EC01'],['9900008H','Student8','PC09; EC01'],['9900009J','Student9','PC09; EC01'],['9900010K','Student10','PC09; EC01']];
+  saveBlob('Sample-ClassList.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'ZZW1X01','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
 };
 // Sample roster for the made-up classes in the sample class list.
 $('tplr').onclick=()=>saveBlob('Sample-Roster.xlsx',xlsx([['Date','Location','Subject','Class #','Invigilator','Invigilator Dept','Remark'],
-  ['Mon 12 Oct 2026','','IOTS','','Examiner Name','ABC','Examiner'],
-  ['Mon 12 Oct 2026','03-08-28 / Classroom','IOTS','PC08','Invigilator One','ABC',''],
-  ['Mon 12 Oct 2026','03-08-30 / Classroom','IOTS','PC09','Invigilator Two','DEF','Replaced Invigilator Three'],
-  ['Mon 12 Oct 2026','03-08-32 / Classroom','IOTS','Spare','','','Back up']],'Sample invigilation roster for the seat plan',{widths:[17,24,10,9,24,16,28],headH:22,rowH:20}));
+  ['Mon 12 Oct 2026','','SMWS','','Examiner Name','ABC','Examiner'],
+  ['Mon 12 Oct 2026','03-08-28 / Classroom','SMWS','PC08','Invigilator One','ABC',''],
+  ['Mon 12 Oct 2026','03-08-30 / Classroom','SMWS','PC09','Invigilator Two','DEF','Replaced Invigilator Three'],
+  ['Mon 12 Oct 2026','03-08-32 / Classroom','SMWS','Spare','','','Back up']],'Sample invigilation roster for the seat plan',{widths:[17,24,10,9,24,16,28],headH:22,rowH:20}));
 $('clear').onclick=()=>{rows=null;files=[];roster=null;rosterName='';['seat-rows','seat-file','seat-files','seat-roster','seat-export'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------

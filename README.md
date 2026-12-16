@@ -42,7 +42,7 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 
 | *Semester | *Subject code | *Component name | *Admission number | Student name | Class group | Remarks |
 | --- | --- | --- | --- | --- | --- | --- |
-| AY2026/2027 October Semester | CAN1C03 | Test I | 2601001A | ALEX TAN WEI MING | PC08; EC01 | |
+| AY2026/2027 October Semester | ZZW1X01 | Test I | 9900001A | Student1 | PC08; EC01 | |
 
 - **Remarks** is optional and carries over to the sign sheet. A **Raw marks** column from the original sheet is ignored.
 - **Sample ClassList** gives a filled-in class list with made-up students, and **Sample Roster** a matching invigilation roster. Both class lists and the roster can be Excel (`.xlsx`, `.xls`, `.ods`) or CSV.
@@ -50,7 +50,7 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 
 ### Seating plan
 
-- The big title is "Subject name / Short name / Code", e.g. "Internet of Things Security / IOTS / CAN1C03". The code fills in from the file, and you type the name and short name.
+- The big title is "Subject name / Short name / Code", e.g. "Smart Widget Systems / SMWS / ZZW1X01". The code fills in from the file, and you type the name and short name.
 - Under the title are the classes, component and semester (e.g. "PC08 · Test I · AY2026/2027 October Semester"), then the venue as blk-level-room, e.g. "03-08-28".
 - Each room gets a 5 × 6 grid of 30 seats, with **FRONT** and **BACK** bars and **BAGS** strips on both sides, or on the left or right only.
 - Each seat shows the student's class next to the seat number, e.g. `PC08 | 12`. For a class group like `PC08; EC01`, the first group is shown. Seats are numbered 1 to 30 in seating order.
