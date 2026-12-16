@@ -45,10 +45,9 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 .searching .seats td{opacity:.2}
 .searching .seats td.hit{opacity:1;background:#fff3b0;outline:3px solid var(--red);outline-offset:-3px}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:0}
-.fitonly{display:none!important}.fit .fitonly{display:inline-flex!important}
 /* Fit mode (body.fit): each room fills one landscape screen, for casting to a projector or TV.
    Sizes follow the smaller of screen width and height, so 16:9 and 16:10 both fit. */
-@media screen and (min-aspect-ratio:4/3){
+@media screen and (min-aspect-ratio:1/1){
   .fit .wrap{padding:0!important;gap:0!important;min-height:0!important}
   .fit .ctl,.fit .foot,.fit .top h1{display:none!important}
   .fit .top{position:fixed;bottom:6px;right:8px;z-index:5;flex-wrap:nowrap;gap:6px;padding:6px;border-radius:10px;background:var(--panel);box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:.08;transition:opacity .2s}
@@ -80,6 +79,19 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   .bags{width:9mm;font-size:11pt}
   table.seats{min-width:0}
   .seats td{height:20mm;font-size:12pt;line-height:1.22;padding:4px 8px}
+}
+/* Sign sheet: only printed (Print sign sheet), A4 portrait, 30 rows per page */
+#signprint{display:none}
+@media print{
+  body.signing .wrap>*:not(#signprint){display:none!important}
+  body.signing #signprint{display:block;color:#000;font:10pt/1.2 Inter,system-ui,sans-serif}
+  .sg+.sg{break-before:page}
+  .sg h3{margin:0 0 3mm;text-align:center;font:700 13pt/1.25 "Inter Tight",Inter,sans-serif}
+  .sg table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .sg th,.sg td{border:1px solid #000;padding:0 2mm;height:8.1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sg th{background:#d9d9d9;font-weight:700;height:10mm;white-space:normal;line-height:1.1;font-size:9.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sg .c{text-align:center}
+  .sg tr{break-inside:avoid}
 }
 </style>
 <style>
@@ -114,7 +126,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 <header class="top">
   <h1>Seat plan</h1>
   <div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div>
-  <span class="noprint" style="display:flex;gap:6px"><button class="btn fitonly" id="unfit">Exit presentation</button><a class="btn go" id="timer" href="index.html">Countdown timer</a></span>
+  <a class="btn go noprint" id="open" href="plan.html" title="The latest seat plan, fitted to the screen, linked to the countdown timer">Open seat plan</a>
 </header>
 
 <section class="ctl noprint" aria-label="Seat plan settings">
@@ -143,8 +155,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   </div>
   <div class="acts">
     <button class="btn go" id="save" disabled>Download seat plan (HTML)</button>
-    <button class="btn" id="present" disabled>Present (fit screen)</button>
-    <button class="btn" id="print" disabled>Print</button>
+    <button class="btn" id="print" disabled>Print sign sheet</button>
     <button class="btn" id="sign" disabled>Download sign sheet (Excel)</button>
     <button class="btn" id="tpl">Download sample (Excel)</button>
     <button class="btn" id="clear" disabled>Clear</button>
@@ -154,12 +165,13 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
     <summary>What the file should look like</summary>
     <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and <b>Remarks</b> (optional; a <b>Raw marks</b> column is ignored). Headings may start with <code>*</code>. Press <b>Download sample (Excel)</b> for a file to copy.</p>
     <p>The subject code fills in from the file, and the component and semester show under the title. When the class group is like <code>PC01; EC01</code>, the first group (<code>PC01</code>) is shown on the seat. A room holds up to 30 students, numbered 1 to 30 in the seating order.</p>
-    <p><b>Download sign sheet (Excel)</b> lists the students in seat order with columns <b>Seat No</b>, <b>Class</b>, <b>Admission number</b>, <b>Student name</b>, <b>Remarks</b> (filled from the upload) and <b>Signature</b>, set to print on A4 portrait with all 30 students on one page. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
+    <p><b>Print sign sheet</b> prints it straight from the browser, and <b>Download sign sheet (Excel)</b> saves it. Both list the students in seat order with columns <b>Seat No</b>, <b>Class</b>, <b>Admission number</b>, <b>Student name</b>, <b>Remarks</b> (filled from the upload) and <b>Signature</b>, set to print on A4 portrait with all 30 students on one page. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
     <p>The file is read in your browser and never uploaded anywhere.</p>
   </details>
 </section>
 
 <main id="plan"><div class="blank">Upload a class list to see the seat plan here.</div></main>
+<section id="signprint" aria-hidden="true"></section>
 <p class="foot noprint">Print uses A4 landscape, one room per page.</p>
 </div>
 
@@ -309,12 +321,13 @@ function sheetHTML(C){
 let last='',lastTitle='';
 function build(){
   const has=!!rows;
-  ['save','print','clear','sign','present'].forEach(id=>$(id).disabled=!has);
+  ['save','print','clear','sign'].forEach(id=>$(id).disabled=!has);
   if(!has){$('plan').innerHTML='<div class="blank">Upload a class list to see the seat plan here.</div>';$('msg').className='hint';$('msg').textContent='No file loaded yet.';return}
   const L=pages(),total=L.reduce((n,C)=>n+C.people.length,0);
   if(!total){$('plan').innerHTML='<div class="blank">No names found in '+esc(fileName)+'.</div>';$('msg').className='hint err';$('msg').textContent='No names found. Check the first column holds the names, or head it "Name".';return}
   last=L.map(sheetHTML).join('');$('plan').innerHTML=last;
   lastTitle=['Seat plan',$('code').value.trim()||$('short').value.trim()||$('subj').value.trim(),L.length===1?classList(L[0]).replace(/,\s*/g,'-'):''].filter(Boolean).join(' ');
+  store.set('seat-export',exportDoc());
   const big=L.filter(C=>C.people.length>MAX);
   const code=$('code').value.trim(),odd=L.flatMap(P=>P.people.filter(p=>p.code&&code&&p.code!==code));
   $('msg').className=big.length||!hasCls||odd.length?'hint err':'hint';
@@ -326,23 +339,31 @@ KEEP.forEach(id=>{const el=$(id);el.addEventListener(el.type==='checkbox'||el.ta
 
 // ---------- actions ----------
 function download(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-$('save').onclick=()=>{
-  const t=lastTitle,timer=$('timer').href;
-  const doc=`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(t)}</title>\n`+
+// The seat plan page that is downloaded, and that plan.html (the timer's Seat plan button) shows.
+// It always fits one room per screen on a landscape display, and links back to the countdown timer.
+function exportDoc(){
+  const timer=new URL('index.html',location.href).href,edit=new URL('seating.html',location.href).href;
+  return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(lastTitle)}</title>\n`+
     `<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">\n<style>${$('plan-css').textContent}\n.wrap{padding:clamp(12px,2.5vw,32px) max(3vw,12px);display:grid;gap:clamp(12px,2vw,24px)}</style>\n</head>\n<body class="fit">\n<div class="wrap">\n`+
-    `<header class="top noprint"><div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div><span style="display:flex;gap:6px"><button class="btn" onclick="document.body.classList.toggle('fit')" title="Switch between one room per screen and a scrolling page">Fit / scroll</button><button class="btn" onclick="print()">Print</button><a class="btn go" href="${esc(timer)}">Countdown timer</a></span></header>\n`+
+    `<header class="top noprint"><div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div><span style="display:flex;gap:6px"><a class="btn" href="${esc(edit)}">Edit plan</a><a class="btn go" href="${esc(timer)}">Countdown timer</a></span></header>\n`+
     `<main id="plan">${last}</main>\n</div>\n<script>\n${initSearch.toString()}\ninitSearch();\n<\/script>\n</body>\n</html>\n`;
-  download(t.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')+'.html','text/html',doc);
+}
+$('save').onclick=()=>download(lastTitle.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')+'.html','text/html',exportDoc());
+// Print sign sheet: the same rows as the Excel sign sheet, printed A4 portrait.
+function signData(){
+  const L=pages(),comps=[...new Set(L.flatMap(P=>P.comps))].join(', ');
+  return L.map(P=>({title:[subject(),comps,address(P),'Signature sheet'].filter(Boolean).join(' · '),
+    rows:ordered(P).map((p,n)=>[n<MAX?String(n+1):'Not seated',p.cls,p.adm,p.name,p.rem])}));
+}
+$('print').onclick=()=>{
+  $('signprint').innerHTML=signData().map(S=>`<section class="sg"><h3>${esc(S.title)}</h3><table><colgroup><col style="width:7%"><col style="width:8%"><col style="width:12%"><col style="width:44%"><col style="width:11%"><col style="width:18%"></colgroup>`+
+    `<thead><tr><th class="c">Seat No</th><th class="c">Class</th><th class="c">Admission no.</th><th>Student name</th><th>Remarks</th><th>Signature</th></tr></thead><tbody>`+
+    S.rows.map(r=>`<tr><td class="c">${esc(r[0])}</td><td class="c">${esc(r[1])}</td><td class="c">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td></td></tr>`).join('')+'</tbody></table></section>').join('');
+  const pg=document.createElement('style');pg.textContent='@page{size:A4 portrait;margin:10mm}';document.head.appendChild(pg);
+  document.body.classList.add('signing');
+  const done=()=>{document.body.classList.remove('signing');pg.remove();removeEventListener('afterprint',done)};
+  addEventListener('afterprint',done);window.print();setTimeout(()=>{if(!matchMedia('print').matches)done()},1000);
 };
-$('print').onclick=()=>window.print();
-// Present: fit each room to the screen and go full screen; Esc or the button again returns.
-const present=on=>{document.body.classList.toggle('fit',on);$('present').textContent=on?'Exit presentation':'Present (fit screen)';
-  try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
-  if(on)document.querySelector('.sheet')?.scrollIntoView()};
-$('present').onclick=()=>present(!document.body.classList.contains('fit'));
-$('unfit').onclick=()=>present(false);
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fit'))present(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fit'))present(false)});
 // ---------- Excel files: a small .xlsx writer, so the sheet carries A4 landscape print settings ----------
 // Upload format (the mark-entry sheet, with Remarks in place of Raw marks) and the sign sheet's columns.
 const XHEAD=['*Semester','*Subject code','*Component name','*Admission number','Student name','Class group','Remarks'];
@@ -401,7 +422,7 @@ $('tpl').onclick=()=>{
     ['2601006F','FARAH BINTE AHMAD','PC09; EC01'],['2601007G','GRACE CHUA XIN YI','PC09; EC01'],['2601008H','LEE HAO RAN, HENRY','PC09; EC01'],['2601009J','ISAAC NG ZHI HAO','PC09; EC01'],['2601010K','JASMINE TAY LI TING','PC09; EC01']];
   saveBlob('seat-plan-sample.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
 };
-$('clear').onclick=()=>{rows=null;fileName='';['seat-rows','seat-file'].forEach(store.del);$('q').value='';build()};
+$('clear').onclick=()=>{rows=null;fileName='';['seat-rows','seat-file','seat-export'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------
 KEEP.forEach(id=>{const v=store.get('seat-'+id),el=$(id);if(v===null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===v))el.value=v});

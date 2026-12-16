@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seat plan</title>
+<style>body{margin:0;background:#fff}</style>
+</head>
+<body>
+<script>
+// Shows the latest seat plan made on seating.html (saved in this browser), fitted to the screen.
+// With no saved plan, go to seating.html to make one.
+let page=null;
+try{page=localStorage.getItem('seat-export')}catch(e){}
+if(page){const t=new DOMParser().parseFromString(page,'text/html').title;document.open();document.write(page);document.close();if(t)document.title=t}
+else location.replace('seating.html');
+</script>
+</body>
+</html>

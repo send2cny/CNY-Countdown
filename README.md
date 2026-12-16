@@ -11,11 +11,14 @@ A full-screen countdown timer for exams, events and presentations, in a single s
 - Current-time readout and **Sync**: enter the time the countdown started (e.g. 9:00) to show the time actually left
 - Last minute turns red; a generated buzzer sounds at zero (about 10 seconds, silenced by any key or click)
 - Light and dark themes follow the system setting
-- **Seat plan** link to a seating page (see below)
+- **Seat plan** button that opens the latest seat plan, fitted to the screen (see below)
+- A running or paused countdown carries on when you switch to the seat plan and back, or reload the page
 
 ## Seat plan (`seating.html`)
 
-Open `seating.html`, or click **Seat plan** on the timer, and upload the class list. The page draws a printable seating plan and makes a sign sheet. Its **Countdown timer** button brings you back.
+Open `seating.html` and upload the class list. The page draws the seating plan and makes a sign sheet.
+
+The finished plan is the page you cast to the screen. It opens fitted to a landscape screen, one room per screen, and its **Countdown timer** button goes to the timer. The timer's **Seat plan** button comes back to it (`plan.html`, which shows the latest plan made in that browser). **Download seat plan (HTML)** saves the same page as a file.
 
 ### File format (import and export)
 
@@ -38,13 +41,11 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 - By default, students fill column 1 from front to back, column 2 from back to front, and so on. You can also fill down each column, or across each row. Names can be sorted A to Z, and the admission number can be shown under each name.
 - Students over 30 are listed under the plan as "Not seated". A student whose subject code differs from the rest is flagged.
 - For several rooms in one file, add a **Venue** column (e.g. `03-08-28`); each venue gets its own page.
-- **Print** uses A4 landscape, one room per page.
-- **Present (fit screen)** shows each room filling one landscape screen, in full screen, for casting from a laptop to a projector or TV. Press Esc or **Exit presentation** to return.
-- **Download seat plan (HTML)** saves a standalone page that opens in the same fit-to-screen layout on a landscape screen, one room per screen. A faint toolbar in the bottom-right corner (it shows on hover) has search, **Fit / scroll**, **Print** and a link to the timer.
+- **Open seat plan** shows the finished plan. **Download seat plan (HTML)** saves it as a standalone file. Both fit one room per landscape screen, with a faint toolbar in the bottom-right corner (it shows on hover) for search, **Edit plan** and **Countdown timer**. Ctrl+P on the plan prints it A4 landscape, one room per page.
 
 ### Sign sheet
 
-**Download sign sheet (Excel)** saves a sheet for students to sign, in seat order:
+**Print sign sheet** prints a sheet for students to sign, and **Download sign sheet (Excel)** saves the same sheet as an Excel file. Students are in seat order:
 
 | Seat No | Class | Admission number | Student name | Remarks | Signature |
 | --- | --- | --- | --- | --- | --- |

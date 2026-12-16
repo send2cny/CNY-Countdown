@@ -92,7 +92,7 @@ button,input{font:inherit;color:inherit}
     <button class="btn go" id="go">Start</button>
     <button class="btn" id="reset">Reset</button>
     <button class="btn" id="full">Fullscreen</button>
-    <a class="btn" id="seats" href="seating.html">Seat plan</a>
+    <a class="btn" id="seats" href="plan.html" title="The latest seat plan, fitted to the screen. Make one on the seat plan page.">Seat plan</a>
   </div>
 </section>
 <p class="hint" id="msg">Sync: set the duration and the time it started (e.g. 9:00 for 1 hour), then press Sync to show the time actually left.</p>
@@ -123,7 +123,7 @@ function readInputs(){
   setInputs(t);return t;
 }
 function setInputs(t){ih.value=Math.floor(t/3600);im.value=Math.floor(t%3600/60);is.value=t%60}
-function setTime(t){stop();total=left=Math.min(MAX,t);beeped=false;setInputs(total);store.set('cd-total',total);render()}
+function setTime(t){stop();total=left=Math.min(MAX,t);beeped=false;setInputs(total);store.set('cd-total',total);saveState();render()}
 function lock(on){[ih,im,is,...document.querySelectorAll('#pre .btn')].forEach(e=>e.disabled=on)}
 let alarm=[];
 function silence(){alarm.forEach(o=>{try{o.stop()}catch(e){}});alarm=[]}
@@ -143,11 +143,13 @@ document.addEventListener('pointerdown',silence);document.addEventListener('keyd
 function start(){
   if(left<=0){const t=readInputs();if(!t)return;total=left=t;beeped=false}
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
-  running=true;end=Date.now()+left*1000;lock(true);go.textContent='Pause';go.classList.add('pause');
+  running=true;end=Date.now()+left*1000;setTimeout(saveState);lock(true);go.textContent='Pause';go.classList.add('pause');
   tick=setInterval(()=>{left=(end-Date.now())/1000;if(left<=0){left=0;stop();if(!beeped){beeped=true;beep()}}render()},100);render();
 }
-function stop(){running=false;clearInterval(tick);go.textContent=left>0&&left<total?'Resume':'Start';go.classList.remove('pause');lock(running||(left>0&&left<total))}
-function reset(){stop();total=left=readInputs();beeped=false;lock(false);go.textContent='Start';render()}
+function stop(){running=false;clearInterval(tick);go.textContent=left>0&&left<total?'Resume':'Start';go.classList.remove('pause');lock(running||(left>0&&left<total));saveState()}
+// The countdown survives leaving the page (e.g. to show the seat plan) and reloading: it is kept as an end time.
+function saveState(){store.set('cd-state',JSON.stringify({total,left,end,running,beeped}))}
+function reset(){stop();total=left=readInputs();beeped=false;lock(false);go.textContent='Start';saveState();render()}
 go.onclick=()=>running?(stop(),render()):start();
 $('reset').onclick=reset;
 $('pre').onclick=e=>{const b=e.target.closest('[data-s]');if(b&&!b.disabled)setTime(+b.dataset.s)};
@@ -188,7 +190,23 @@ $('sync').onclick=()=>{
 };
 ['l1','l2'].forEach(id=>{const el=$(id);el.value=store.get('cd-'+id)||'';el.addEventListener('input',()=>store.set('cd-'+id,el.value))});
 const saved=parseInt(store.get('cd-total'));
+// Read the saved countdown before setTime() overwrites it.
+let S=null;try{S=JSON.parse(store.get('cd-state'))}catch(e){}
 setTime(saved>0&&saved<=MAX?saved:3600);
+// Pick up a countdown that was running or paused when the page was left.
+try{
+  if(S&&S.total>0&&S.total<=MAX){
+    total=S.total;setInputs(total);beeped=!!S.beeped;
+    if(S.running){
+      left=(S.end-Date.now())/1000;
+      if(left>0){start();try{if(ac&&ac.state!=='running')msg.textContent='Countdown still running. Click anywhere on this page so the buzzer can sound at zero.'}catch(e){}}
+      else{left=0;beeped=true;stop();render()}
+    }else if(S.left>0&&S.left<S.total){left=S.left;stop();render()}
+  }
+}catch(e){}
+// Browsers only allow sound after a click on the page, so unlock the buzzer on the first click or key.
+const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+document.addEventListener('pointerdown',unlock);document.addEventListener('keydown',unlock);
 }
 </script>
 </body>
