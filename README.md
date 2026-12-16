@@ -1,6 +1,8 @@
 # CNY ExamTool
 
-A full-screen countdown timer for exams, events and presentations, in a single self-contained HTML file. Open `index.html` in any modern browser; no install or server needed.
+A full-screen countdown timer and seat-plan maker for exams. Open `index.html` (the timer) or `seating.html` (seat plans) in any modern browser; no install or server needed. Keep the files together: both pages use `timer.js`.
+
+For each exam room it can make a **room package**: one self-contained HTML file with that room's seat plan and the countdown timer, for the invigilator to open on the classroom laptop.
 
 ## Features
 
@@ -16,9 +18,23 @@ A full-screen countdown timer for exams, events and presentations, in a single s
 
 ## Seat plan (`seating.html`)
 
-Open `seating.html` and upload the class list. The page draws the seating plan and makes a sign sheet.
+Open `seating.html` and upload the class lists. The page draws a seat plan for every room, makes sign sheets, and packages each room's plan with the timer.
 
-The finished plan is the page you cast to the screen. It opens fitted to a landscape screen, one room per screen, and its **Countdown timer** button goes to the timer. The timer's **Seat plan** button comes back to it (`plan.html`, which shows the latest plan made in that browser). **Download seat plan (HTML)** saves the same page as a file.
+### Batch upload and invigilation roster
+
+- **Class lists:** choose or drop any number of files at once, or one file with many classes. Each class becomes its own room. Uploading a file with the same name again replaces it.
+- **Invigilation roster (optional):** a sheet with the columns **Location**, **Subject**, **Class #** and **Invigilator** (title rows above the headings are fine). Each class takes its location (`03-08-35 / Classroom` becomes `03-08-35`) and invigilator from it, and classes sharing a location share a room. Rows without a matching class list, like examiners or spares, are ignored. The roster's subject fills in the short name.
+- The room list shows each room's location, classes, number of students and invigilator, and flags classes missing from the roster.
+
+### Room packages
+
+- **Download package** (one room) or **Download all room packages (ZIP)** makes one HTML file per room, named like `PC01-03-08-35-Invig-A.html`.
+- The file opens on the countdown timer, with the subject, class, component and room on its two lines. **Seat plan** (or the P key) shows the room's seat plan fitted to the screen, and **Countdown timer** (or P) goes back. The countdown keeps running while the plan is showing.
+- Each package is self-contained and keeps its own timer, so several can be used on one laptop.
+
+### Seat plan on the main timer
+
+The timer's **Seat plan** button opens `plan.html`, which shows the latest plans made on `seating.html` in that browser, fitted to the screen. **Open seat plan** on `seating.html` does the same.
 
 ### File format (import and export)
 
@@ -40,8 +56,8 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 - Each seat shows the student's class next to the seat number, e.g. `PC08 | 12`. For a class group like `PC08; EC01`, the first group is shown. Seats are numbered 1 to 30 in seating order.
 - By default, students fill column 1 from front to back, column 2 from back to front, and so on. You can also fill down each column, or across each row. Names can be sorted A to Z, and the admission number can be shown under each name.
 - Students over 30 are listed under the plan as "Not seated". A student whose subject code differs from the rest is flagged.
-- For several rooms in one file, add a **Venue** column (e.g. `03-08-28`); each venue gets its own page.
-- **Open seat plan** shows the finished plan. **Download seat plan (HTML)** saves it as a standalone file. Both fit one room per landscape screen, with a faint toolbar in the bottom-right corner (it shows on hover) for search, **Edit plan** and **Countdown timer**. Ctrl+P on the plan prints it A4 landscape, one room per page.
+- Without a roster, a **Venue** column (e.g. `03-08-28`) puts classes that share it into one room.
+- On screen (plan.html and packages), each room fills one landscape screen, with a faint toolbar in the bottom-right corner (it shows on hover). Ctrl+P prints the plan A4 landscape, one room per page.
 
 ### Sign sheet
 

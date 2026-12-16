@@ -118,6 +118,12 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 .how{font-size:14px;color:var(--mute)}
 .how summary{cursor:pointer;color:var(--ink);font-weight:500}
 .how code{font-size:13px}
+.rooms{width:100%;border-collapse:collapse;font-size:14px}
+.rooms th,.rooms td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rooms th{color:var(--mute);font-weight:500;font-size:13px}
+.rooms td.n{font-variant-numeric:tabular-nums}
+.rooms .btn{min-height:36px;padding:0 12px;font-size:14px}
+#rooms{overflow-x:auto}
 .blank{display:grid;place-items:center;text-align:center;min-height:240px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);padding:24px}
 </style>
 </head>
@@ -131,7 +137,8 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 
 <section class="ctl noprint" aria-label="Seat plan settings">
   <div class="row">
-    <label class="drop" id="drop"><input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload the class list (Excel or CSV)</b><span>Same columns as the sample: Semester, Subject code, Component name, Admission number, Student name, Class group. Click to choose, or drop the file here.</span></label>
+    <label class="drop" id="drop"><input id="file" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload class lists (Excel or CSV)</b><span>One or more files, same columns as the sample. Each class becomes its own room. Click to choose, or drop the files here.</span></label>
+    <label class="drop" id="drop2"><input id="roster" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Invigilation roster (optional)</b><span>Columns Location, Subject, Class #, Invigilator. Sets each class's room and invigilator.</span></label>
   </div>
   <div class="row">
     <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Internet of Things Security"></label>
@@ -154,18 +161,21 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
     <label class="chk"><input id="adm" type="checkbox"> Show admin no.</label>
   </div>
   <div class="acts">
-    <button class="btn go" id="save" disabled>Download seat plan (HTML)</button>
+    <button class="btn go" id="zipall" disabled>Download all room packages (ZIP)</button>
     <button class="btn" id="print" disabled>Print sign sheet</button>
     <button class="btn" id="sign" disabled>Download sign sheet (Excel)</button>
     <button class="btn" id="tpl">Download sample (Excel)</button>
     <button class="btn" id="clear" disabled>Clear</button>
   </div>
   <p class="hint" id="msg" role="status">No file loaded yet.</p>
+  <div id="rooms"></div>
   <details class="how">
     <summary>What the file should look like</summary>
     <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and <b>Remarks</b> (optional; a <b>Raw marks</b> column is ignored). Headings may start with <code>*</code>. Press <b>Download sample (Excel)</b> for a file to copy.</p>
+    <p>Upload all the class lists at once (or one file with many classes). Each class becomes its own room. With the invigilation roster, each class takes its location (<code>03-08-35 / Classroom</code> becomes <code>03-08-35</code>) and invigilator from it, and classes sharing a location share a room. Without it, a <b>Venue</b> column does the same.</p>
+    <p><b>Room packages</b>: each room gets one HTML file with its seat plan and the countdown timer, for the invigilator to open on the classroom laptop. The <b>Seat plan</b> button (or the P key) switches between them, and the countdown keeps running. Download one room's package from the list, or all of them as a ZIP.</p>
     <p>The subject code fills in from the file, and the component and semester show under the title. When the class group is like <code>PC01; EC01</code>, the first group (<code>PC01</code>) is shown on the seat. A room holds up to 30 students, numbered 1 to 30 in the seating order.</p>
-    <p><b>Print sign sheet</b> prints it straight from the browser, and <b>Download sign sheet (Excel)</b> saves it. Both list the students in seat order with columns <b>Seat No</b>, <b>Class</b>, <b>Admission number</b>, <b>Student name</b>, <b>Remarks</b> (filled from the upload) and <b>Signature</b>, set to print on A4 portrait with all 30 students on one page. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
+    <p><b>Print sign sheet</b> prints it straight from the browser, and <b>Download sign sheet (Excel)</b> saves it. Both list the students in seat order with columns <b>Seat No</b>, <b>Class</b>, <b>Admission number</b>, <b>Student name</b>, <b>Remarks</b> (filled from the upload) and <b>Signature</b>, set to print on A4 portrait with all 30 students on one page.</p>
     <p>The file is read in your browser and never uploaded anywhere.</p>
   </details>
 </section>
@@ -175,6 +185,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 <p class="foot noprint">Print uses A4 landscape, one room per page.</p>
 </div>
 
+<script src="timer.js"></script>
 <script>
 // Search: highlights matching seats. Shared with the downloaded seat plan through toString(), so it must not use anything outside itself.
 function initSearch(){
@@ -195,7 +206,7 @@ const ROWS=5,COLS=6,MAX=ROWS*COLS;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let rows=null,fileName='',hasCls=false;
+let rows=null,hasCls=false;
 
 // ---------- reading files ----------
 function parseCSV(text){
@@ -223,29 +234,66 @@ async function readExcel(buf){
   const wb=XLSX.read(buf,{type:'array'});
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
 }
-async function readFile(f){
-  const msg=$('msg');msg.className='hint';msg.textContent='Reading '+f.name+'…';
+// Every class list is turned into these columns, so files with different layouts can be combined.
+const CANON=['Semester','Subject code','Component name','Admission number','Student name','Class group','Remarks','Venue'],KEYS=['sem','code','comp','adm','name','cls','rem','venue'];
+let files=[],roster=null,rosterName='';
+async function readData(f){
   const excel=/\.(xlsx|xls|ods)$/i.test(f.name);
   try{
     const data=excel?await readExcel(await f.arrayBuffer()):parseCSV(await f.text());
     const clean=data.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(Boolean));
     if(!clean.length)throw new Error('the file has no rows');
-    rows=clean;fileName=f.name;
-    store.set('seat-rows',JSON.stringify(rows));store.set('seat-file',fileName);
-    // Take the subject code from the file: the code most students have.
-    const n={};pages().forEach(P=>P.people.forEach(p=>{if(p.code)n[p.code]=(n[p.code]||0)+1}));
-    const top=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];if(top){$('code').value=top;store.set('seat-code',top)}
-    build();
-  }catch(e){
-    msg.className='hint err';
-    msg.textContent=!excel||window.XLSX?'Could not read '+f.name+': '+(e.message||e)+'.':'Could not load the Excel reader. Save the sheet as CSV and upload that instead.';
-  }
+    return clean;
+  }catch(e){throw new Error(!excel||window.XLSX?'Could not read '+f.name+': '+(e.message||e)+'.':'Could not load the Excel reader. Save the sheet as CSV and upload that instead.')}
 }
-$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''});
-const drop=$('drop');
-['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
-['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('over')));
-drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readFile(f)});
+function toCanon(data){
+  let h=mapHeader(data[0]),body=data.slice(1);
+  if(h.name===undefined){h={name:0,adm:data[0].length>1?1:undefined,cls:data[0].length>2?2:undefined};body=data}
+  return{hasCls:h.cls!==undefined,rows:body.map(r=>KEYS.map(k=>h[k]!==undefined?r[h[k]]||'':''))};
+}
+function syncRows(){
+  rows=files.length?[CANON,...files.flatMap(f=>f.rows)]:null;hasCls=files.some(f=>f.hasCls);
+  store.set('seat-files',JSON.stringify(files));
+}
+async function readFiles(list){
+  const msg=$('msg');msg.className='hint';msg.textContent='Reading '+list.length+' file'+(list.length>1?'s':'')+'…';
+  const bad=[];
+  for(const f of list){
+    try{const c=toCanon(await readData(f));files=files.filter(x=>x.name!==f.name);files.push({name:f.name,...c})}
+    catch(e){bad.push(e.message)}
+  }
+  syncRows();
+  // Take the subject code from the files: the code most students have.
+  const n={};(rows||[]).slice(1).forEach(r=>{if(r[1])n[r[1]]=(n[r[1]]||0)+1});
+  const top=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];if(top){$('code').value=top;store.set('seat-code',top)}
+  build();
+  if(bad.length){msg.className='hint err';msg.textContent=bad.join(' ')+' '+msg.textContent}
+}
+// The invigilation roster: Location, Subject, Class #, Invigilator (headings may sit below a title row).
+async function readRoster(f){
+  try{
+    const data=await readData(f);
+    const hi=data.findIndex(r=>r.some(c=>/^class\s*(#|no\.?|number)?$/i.test(c))&&r.some(c=>/^invigilator$/i.test(c)));
+    if(hi<0)throw new Error('No heading row with "Class #" and "Invigilator" found in '+f.name+'.');
+    const H=data[hi].map(c=>c.toLowerCase().trim()),col=re=>H.findIndex(c=>re.test(c));
+    const ci=col(/^class\s*(#|no\.?|number)?$/),li=col(/^(location|venue|room)$/),si=col(/^subject$/),ii=col(/^invigilator$/);
+    const R={};
+    for(const r of data.slice(hi+1)){
+      const c=(r[ci]||'').trim().toUpperCase();if(!c||R[c])continue;
+      R[c]={loc:li<0?'':(r[li]||'').split(/\s+\/\s+/)[0].trim(),subj:si<0?'':r[si]||'',inv:ii<0?'':r[ii]||''};
+    }
+    if(!Object.keys(R).length)throw new Error('No classes found under the "Class #" heading in '+f.name+'.');
+    roster=R;rosterName=f.name;store.set('seat-roster',JSON.stringify({name:f.name,R}));
+    if(!$('short').value){const n={};Object.values(R).forEach(x=>{if(x.subj)n[x.subj]=(n[x.subj]||0)+1});const t=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];if(t){$('short').value=t;store.set('seat-short',t)}}
+    build();
+  }catch(e){$('msg').className='hint err';$('msg').textContent=e.message}
+}
+$('file').addEventListener('change',e=>{const l=[...e.target.files];if(l.length)readFiles(l);e.target.value=''});
+$('roster').addEventListener('change',e=>{const f=e.target.files[0];if(f)readRoster(f);e.target.value=''});
+[['drop',l=>readFiles(l)],['drop2',l=>readRoster(l[0])]].forEach(([id,fn])=>{const d=$(id);
+  ['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>d.addEventListener(t,()=>d.classList.remove('over')));
+  d.addEventListener('drop',e=>{e.preventDefault();const l=[...e.dataTransfer.files];if(l.length)fn(l)})});
 
 // ---------- turning rows into classes ----------
 const FIELDS={
@@ -264,22 +312,22 @@ function mapHeader(h){
   return m;
 }
 // One page per venue (a single page when there is no Venue column).
+// One room per class. A roster location or Venue column puts classes that share it into one room.
 function pages(){
-  let h=mapHeader(rows[0]),body=rows.slice(1);
-  if(h.name===undefined){h={name:0,adm:rows[0].length>1?1:undefined,cls:rows[0].length>2?2:undefined};body=rows}
-  hasCls=h.cls!==undefined;
-  const get=(r,f)=>h[f]!==undefined?r[h[f]]||'':'';
+  const h=mapHeader(rows[0]),get=(r,f)=>h[f]!==undefined?r[h[f]]||'':'';
   const map=new Map();
-  for(const r of body){
+  for(const r of rows.slice(1)){
     const name=get(r,'name'),adm=get(r,'adm');
     if(!name&&!adm)continue;
-    const venue=get(r,'venue'),clsFull=get(r,'cls'),cls=clsFull.split(/[;,/]/)[0].trim();
-    if(!map.has(venue))map.set(venue,{venue,classes:[],comps:[],sems:[],people:[]});
-    const P=map.get(venue),add=(k,v)=>{if(v&&!P[k].includes(v))P[k].push(v)};
-    add('classes',cls);add('comps',get(r,'comp'));add('sems',get(r,'sem'));
+    const clsFull=get(r,'cls'),cls=clsFull.split(/[;,/]/)[0].trim(),R=roster&&roster[cls.toUpperCase()];
+    const venue=(R&&R.loc)||get(r,'venue'),key=venue||cls;
+    if(!map.has(key))map.set(key,{venue,classes:[],comps:[],sems:[],invs:[],people:[]});
+    const P=map.get(key),add=(k,v)=>{if(v&&!P[k].includes(v))P[k].push(v)};
+    add('classes',cls);add('comps',get(r,'comp'));add('sems',get(r,'sem'));if(R)add('invs',R.inv);
     P.people.push({name,adm,cls,clsFull,sem:get(r,'sem'),code:get(r,'code'),comp:get(r,'comp'),rem:get(r,'rem')});
   }
-  return [...map.values()].sort((a,b)=>a.venue.localeCompare(b.venue,undefined,{numeric:true}));
+  const k=P=>P.classes[0]||P.venue;
+  return [...map.values()].sort((a,b)=>k(a).localeCompare(k(b),undefined,{numeric:true}));
 }
 // The students of a page in seating order (file order, or A to Z).
 function ordered(P){const a=P.people.slice();if($('sort').checked)a.sort((x,y)=>x.name.localeCompare(y.name,undefined,{sensitivity:'base'}));return a}
@@ -312,33 +360,33 @@ function sheetHTML(C){
   }).join('')+'</tr>').join('');
   const cls=classList(C),subj=subject(),addr=address(C),bags=$('bags').value,info=[subj?cls:'',C.comps.join(', '),C.sems.join(', ')].filter(Boolean).join(' · ');
   const bag='<div class="bags" aria-label="Bags">BAGS</div>';
-  return `<section class="sheet"><h2>${esc(subj||cls||'Seat plan')}</h2>${info?`<p class="cls">${esc(info)}</p>`:''}${addr?`<p class="sub">${esc(addr)}</p>`:''}`+
+  return `<section class="sheet"><h2>${esc(subj||cls||'Seat plan')}</h2>${info?`<p class="cls">${esc(info)}</p>`:''}${addr||C.invs.length?`<p class="sub">${esc([addr,C.invs.length?'Invigilator: '+C.invs.join(', '):''].filter(Boolean).join(' · '))}</p>`:''}`+
     `<div class="bar front">▼ FRONT ▼</div>`+
     `<div class="room">${bags!=='right'?bag:''}<div class="scroll"><table class="seats"><tbody>${body}</tbody></table></div>${bags!=='left'?bag:''}</div>`+
     (extra.length?`<p class="over">Not seated (only ${MAX} seats): ${extra.map(p=>esc(p.name)).join(', ')}</p>`:'')+
     `<div class="bar back">▲ BACK ▲</div></section>`;
 }
-let last='',lastTitle='';
+let last='',lastTitle='',rooms=[];
 function build(){
   const has=!!rows;
-  ['save','print','clear','sign'].forEach(id=>$(id).disabled=!has);
-  if(!has){$('plan').innerHTML='<div class="blank">Upload a class list to see the seat plan here.</div>';$('msg').className='hint';$('msg').textContent='No file loaded yet.';return}
+  ['zipall','print','clear','sign'].forEach(id=>$(id).disabled=!has);
+  if(!has){$('plan').innerHTML='<div class="blank">Upload class lists to see the seat plans here.</div>';$('rooms').innerHTML='';$('msg').className='hint';$('msg').textContent=roster?`Roster ${rosterName}: ${Object.keys(roster).length} classes. Now upload the class lists.`:'No file loaded yet.';return}
   const L=pages(),total=L.reduce((n,C)=>n+C.people.length,0);
-  if(!total){$('plan').innerHTML='<div class="blank">No names found in '+esc(fileName)+'.</div>';$('msg').className='hint err';$('msg').textContent='No names found. Check the first column holds the names, or head it "Name".';return}
-  last=L.map(sheetHTML).join('');$('plan').innerHTML=last;
+  if(!total){$('plan').innerHTML='<div class="blank">No names found in the uploaded files.</div>';$('rooms').innerHTML='';$('msg').className='hint err';$('msg').textContent='No names found. Check the first column holds the names, or head it "Name".';return}
+  last=L.map(sheetHTML).join('');$('plan').innerHTML=last;rooms=L;showRooms(L);
   lastTitle=['Seat plan',$('code').value.trim()||$('short').value.trim()||$('subj').value.trim(),L.length===1?classList(L[0]).replace(/,\s*/g,'-'):''].filter(Boolean).join(' ');
   store.set('seat-export',exportDoc());
   const big=L.filter(C=>C.people.length>MAX);
   const code=$('code').value.trim(),odd=L.flatMap(P=>P.people.filter(p=>p.code&&code&&p.code!==code));
   $('msg').className=big.length||!hasCls||odd.length?'hint err':'hint';
-  $('msg').textContent=`${fileName}: ${total} student${total>1?'s':''}${L.length>1?' in '+L.length+' venues':''}.`+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'')+(hasCls?'':' No Class group column found, so seats show no class. Add one (see the sample file).')+(odd.length?` Check: ${odd.map(p=>`${p.name} (${p.code})`).join(', ')} ${odd.length>1?'have':'has'} a different subject code from ${code}.`:'');
+  const noRoom=roster?[...new Set(L.flatMap(P=>P.classes).filter(c=>!roster[c.toUpperCase()]))]:[];
+  $('msg').textContent=`${files.map(f=>f.name).join(', ')}: ${total} student${total>1?'s':''} in ${L.length} room${L.length>1?'s':''}.`+(roster?` Roster: ${rosterName}.`:'')+(noRoom.length?` Not in the roster: ${noRoom.join(', ')}.`:'')+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'')+(hasCls?'':' No Class group column found, so seats show no class. Add one (see the sample file).')+(odd.length?` Check: ${odd.map(p=>`${p.name} (${p.code})`).join(', ')} ${odd.length>1?'have':'has'} a different subject code from ${code}.`:'');
   $('q').dispatchEvent(new Event('input'));
 }
 const KEEP=['subj','short','code','blk','lvl','rm','order','bags','sort','adm'];
 KEEP.forEach(id=>{const el=$(id);el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',()=>{store.set('seat-'+id,el.type==='checkbox'?(el.checked?'1':''):el.value);if(rows)build()})});
 
 // ---------- actions ----------
-function download(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 // The seat plan page that is downloaded, and that plan.html (the timer's Seat plan button) shows.
 // It always fits one room per screen on a landscape display, and links back to the countdown timer.
 function exportDoc(){
@@ -348,7 +396,32 @@ function exportDoc(){
     `<header class="top noprint"><div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div><span style="display:flex;gap:6px"><a class="btn" href="${esc(edit)}">Edit plan</a><a class="btn go" href="${esc(timer)}">Countdown timer</a></span></header>\n`+
     `<main id="plan">${last}</main>\n</div>\n<script>\n${initSearch.toString()}\ninitSearch();\n<\/script>\n</body>\n</html>\n`;
 }
-$('save').onclick=()=>download(lastTitle.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')+'.html','text/html',exportDoc());
+// ---------- Room packages: one HTML file per room with its seat plan and the countdown timer ----------
+const roomTag=P=>[P.classes.join('-'),address(P)].filter(Boolean).join(' ');
+const packageName=P=>fileSafe([roomTag(P),P.invs[0]].filter(Boolean).join(' ').replace(/\//g,'-'))+'.html';
+function packageDoc(P){
+  const js=v=>JSON.stringify(v).replace(/</g,'\\u003c'),tag=roomTag(P),cls=classList(P);
+  const o={key:'pk-'+tag.replace(/[^\w-]+/g,'_'),title:tag+' · Countdown',keys:' · P seat plan',
+    lines:[[$('short').value.trim()||$('code').value.trim(),cls].filter(Boolean).join(' · '),[P.comps.join(', '),address(P)].filter(Boolean).join(' · ')]};
+  return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(tag)} · Seat plan and timer</title>\n`+
+    `<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">\n`+
+    `<style>${$('plan-css').textContent}\nhtml,body{height:100%}[hidden]{display:none!important}#tv{min-height:100%;display:flex;flex-direction:column}#tv>.tm-wrap{flex:1}</style>\n</head>\n<body>\n`+
+    `<div id="tv"></div>\n<div id="pv" class="fit" hidden><div class="wrap"><header class="top noprint"><div class="find"><input id="q" type="search" placeholder="Find a name or admin no." aria-label="Find a name or admin number"><output id="qn"></output></div><button class="btn go" id="totimer">Countdown timer</button></header>\n<main id="plan">${sheetHTML(P)}</main></div></div>\n`+
+    `<script>\n${mountTimer.toString()}\n${initSearch.toString()}\n(function(){\n  var tv=document.getElementById('tv'),pv=document.getElementById('pv'),plan=false;\n  function show(p){plan=p;pv.hidden=!p;tv.hidden=p;scrollTo(0,0)}\n`+
+    `  var o=${js(o)};o.root=tv;o.seat={onClick:function(){show(true)}};o.active=function(){return !plan};\n  mountTimer(o);initSearch();\n`+
+    `  document.getElementById('totimer').onclick=function(){show(false)};\n  document.addEventListener('keydown',function(e){if(e.target.tagName!=='INPUT'&&(e.key==='p'||e.key==='P'))show(!plan)});\n})();\n<\/script>\n</body>\n</html>\n`;
+}
+const canPack=()=>typeof mountTimer==='function';
+function showRooms(L){
+  $('rooms').innerHTML=`<table class="rooms"><thead><tr><th>Room</th><th>Class</th><th>Students</th><th>Invigilator</th><th></th></tr></thead><tbody>`+
+    L.map((P,i)=>`<tr><td>${esc(address(P)||'–')}</td><td>${esc(classList(P)||'–')}</td><td class="n">${P.people.length}${P.people.length>MAX?' (over '+MAX+')':''}</td><td>${esc(P.invs.join(', ')||'–')}</td><td><button class="btn" data-pk="${i}"${canPack()?'':' disabled'}>Download package</button></td></tr>`).join('')+'</tbody></table>';
+}
+$('rooms').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;const P=rooms[+b.dataset.pk];saveBlob(packageName(P),new Blob([packageDoc(P)],{type:'text/html'}))};
+$('zipall').onclick=()=>{
+  if(!canPack()){$('msg').className='hint err';$('msg').textContent='The timer file (timer.js) did not load, so packages cannot be made. Keep seating.html and timer.js in the same folder.';return}
+  const used={};const list=rooms.map(P=>{let n=packageName(P);if(used[n])n=n.replace(/\.html$/,'-'+(++used[n])+'.html');else used[n]=1;return[n,packageDoc(P)]});
+  saveBlob(fileSafe(['Room packages',$('short').value.trim()||$('code').value.trim()].filter(Boolean).join(' '))+'.zip',zip(list,'application/zip'));
+};
 // Print sign sheet: the same rows as the Excel sign sheet, printed A4 portrait.
 function signData(){
   const L=pages(),comps=[...new Set(L.flatMap(P=>P.comps))].join(', ');
@@ -370,17 +443,17 @@ const XHEAD=['*Semester','*Subject code','*Component name','*Admission number','
 const SHEAD=['Seat No','Class','Admission number','Student name','Remarks','Signature'];
 const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
-function zip(files){
+function zip(files,type){
   const enc=new TextEncoder(),out=[],cen=[];let off=0;
   for(const [name,text] of files){
     const n=enc.encode(name),d=enc.encode(text),c=crc32(d),h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
-    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
-    e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(14,33,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,n.length,true);e.setUint32(42,off,true);
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+    e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(14,33,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,n.length,true);e.setUint32(42,off,true);
     out.push(new Uint8Array(h.buffer),n,d);cen.push(new Uint8Array(e.buffer),n);off+=30+n.length+d.length;
   }
   const size=cen.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));
   end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
-  return new Blob([...out,...cen,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  return new Blob([...out,...cen,new Uint8Array(end.buffer)],{type:type||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 const xe=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function xlsx(data,title,o){
@@ -422,11 +495,14 @@ $('tpl').onclick=()=>{
     ['2601006F','FARAH BINTE AHMAD','PC09; EC01'],['2601007G','GRACE CHUA XIN YI','PC09; EC01'],['2601008H','LEE HAO RAN, HENRY','PC09; EC01'],['2601009J','ISAAC NG ZHI HAO','PC09; EC01'],['2601010K','JASMINE TAY LI TING','PC09; EC01']];
   saveBlob('seat-plan-sample.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
 };
-$('clear').onclick=()=>{rows=null;fileName='';['seat-rows','seat-file','seat-export'].forEach(store.del);$('q').value='';build()};
+$('clear').onclick=()=>{rows=null;files=[];roster=null;rosterName='';['seat-rows','seat-file','seat-files','seat-roster','seat-export'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------
 KEEP.forEach(id=>{const v=store.get('seat-'+id),el=$(id);if(v===null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===v))el.value=v});
-try{const r=JSON.parse(store.get('seat-rows'));if(Array.isArray(r)&&r.length){rows=r;fileName=store.get('seat-file')||'Saved list'}}catch(e){}
+try{const f=JSON.parse(store.get('seat-files'));if(Array.isArray(f))files=f}catch(e){}
+try{const r=JSON.parse(store.get('seat-rows'));if(!files.length&&Array.isArray(r)&&r.length)files=[{name:store.get('seat-file')||'Saved list',...toCanon(r)}];store.del('seat-rows')}catch(e){}
+try{const r=JSON.parse(store.get('seat-roster'));if(r&&r.R){roster=r.R;rosterName=r.name}}catch(e){}
+syncRows();
 build();
 }
 </script>
