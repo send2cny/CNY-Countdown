@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countdown Timer</title>
+<meta name="claude:search" content="A full-screen countdown timer with huge hours, minutes and seconds digits, settable up to five hours with presets. Start, pause, reset and fullscreen controls sit below, and two editable lines of large 80px text appear under the clock. A small current-time readout and a Sync button let the countdown match a start time such as 9:00, for exam or event notices. Looks like a control-room readout in steel, black and alarm red; also called a stopwatch, exam timer or presentation clock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, institutional, readable from the back of a hall
+   IDEA: a control-room readout panel
+   PICTURE: the clock itself, edge to edge
+   COLOUR and TYPE: steel panel, black ink, alarm red accent; Inter Tight digits, Inter text
+   LAYOUT: digits full width, progress strip, three text rows, controls last */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#0d0f11);--ink:light-dark(#0b0c0d,#f4f6f7);--mute:light-dark(#5b646c,#97a1aa);--line:light-dark(#b9c2c9,#2a3035);--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{min-height:100%;display:flex;flex-direction:column;padding:clamp(12px,2.5vw,32px) max(3vw,12px);gap:clamp(12px,2vw,24px)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,40px) clamp(8px,2vw,32px);flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2vw,28px)}
+.clock{display:flex;justify-content:center;align-items:flex-start;font-family:"Inter Tight",Inter,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;line-height:.9;letter-spacing:-.02em;font-size:clamp(64px,17.5vw,330px);user-select:none}
+.unit{display:flex;flex-direction:column;align-items:center}
+.unit b{font-weight:600}
+.unit small{font:500 clamp(12px,1.4vw,18px)/1 Inter,sans-serif;color:var(--mute);margin-top:.6em;letter-spacing:0}
+.sep{opacity:.35;padding:0 .04em}
+.clock.warn{color:var(--red)}
+.clock.done{color:var(--red);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:1400px;width:100%;margin:0 auto}
+.bar i{display:block;height:100%;width:100%;background:var(--ink);transition:width .25s linear}
+.bar.warn i{background:var(--red)}
+.now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;max-width:1400px;width:100%;margin:0 auto;font-size:clamp(15px,1.8vw,22px);color:var(--mute);font-variant-numeric:tabular-nums}
+.now b{color:var(--ink);font-weight:600}
+.lines{display:grid;gap:6px;max-width:1400px;width:100%;margin:0 auto}
+.lines input{width:100%;font-size:min(80px,9vw);line-height:1.2;text-align:center;font-weight:500;background:transparent;border:1px dashed transparent;border-radius:8px;padding:4px 8px}
+.lines input:hover{border-color:var(--line)}
+.lines input:focus{border-color:var(--mute);outline:none}
+.lines input::placeholder{color:var(--mute);opacity:.6}
+</style>
+<div class="wrap">
+<main class="panel" id="panel">
+  <div class="now"><span>Current time <b id="nowT">--:--</b></span><span id="endT"></span></div>
+  <div class="clock" id="clock" aria-live="off" role="timer">
+    <div class="unit"><b id="hh">01</b><small>hours</small></div><span class="sep">:</span>
+    <div class="unit"><b id="mm">00</b><small>minutes</small></div><span class="sep">:</span>
+    <div class="unit"><b id="ss">00</b><small>seconds</small></div>
+  </div>
+  <div class="bar" id="bar"><i id="fill"></i></div>
+  <div class="lines">
+    <input id="l1" maxlength="120" placeholder="Line 1 — click to type" aria-label="Text line 1">
+    <input id="l2" maxlength="120" placeholder="Line 2 — click to type" aria-label="Text line 2">  </div>
+</main>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:center}
+.set{display:flex;gap:8px;align-items:center}
+.set label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+.set input{width:76px;height:44px;font-size:18px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-variant-numeric:tabular-nums}
+.set input:disabled{opacity:.5}
+.pre{display:flex;flex-wrap:wrap;gap:6px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}
+.btn:disabled{opacity:.45;cursor:default}
+.go{background:var(--ink);color:var(--panel);border-color:var(--ink);min-width:110px;font-weight:600}
+.go.pause{background:var(--red);border-color:var(--red);color:#fff}
+.hint{text-align:center;font-size:13px;color:var(--mute);margin:0}
+.fs .wrap .ctl,.fs .hint{display:none}
+.fs .panel{border:0;border-radius:0}
+.fs .wrap{padding:0}
+</style>
+<section class="ctl" aria-label="Timer controls">
+  <div class="set">
+    <label>Hours<input id="ih" type="number" min="0" max="5" value="1" inputmode="numeric"></label>
+    <label>Min<input id="im" type="number" min="0" max="59" value="0" inputmode="numeric"></label>
+    <label>Sec<input id="is" type="number" min="0" max="59" value="0" inputmode="numeric"></label>
+  </div>
+  <div class="set">
+    <label>Started at<input id="st" type="time" style="width:130px"></label>
+    <button class="btn" id="sync" title="Count down from the start time, using the duration set">Sync</button>
+  </div>
+  <div class="pre" id="pre"></div>
+  <div class="pre">
+    <button class="btn go" id="go">Start</button>
+    <button class="btn" id="reset">Reset</button>
+    <button class="btn" id="full">Fullscreen</button>
+  </div>
+</section>
+<p class="hint" id="msg">Sync: set the duration and the time it started (e.g. 9:00 for 1 hour), then press Sync to show the time actually left.</p>
+<p class="hint">Maximum 5:00:00 · Click or press any key to silence the buzzer · Space start/pause · R reset · F fullscreen (Esc to exit)</p>
+</div>
+
+<script>
+{
+const MAX=5*3600,$=id=>document.getElementById(id);
+const ih=$('ih'),im=$('im'),is=$('is'),go=$('go'),clock=$('clock'),bar=$('bar'),fill=$('fill');
+const presets=[['5 min',300],['10 min',600],['15 min',900],['30 min',1800],['1 hr',3600],['2 hr',7200],['3 hr',10800],['5 hr',18000]];
+$('pre').innerHTML=presets.map(([t,s])=>`<button class="btn" data-s="${s}">${t}</button>`).join('');
+let total=3600,left=3600,end=0,running=false,tick=null,ac=null,beeped=false;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+function render(){
+  const s=Math.max(0,Math.ceil(left));
+  $('hh').textContent=pad(Math.floor(s/3600));$('mm').textContent=pad(Math.floor(s%3600/60));$('ss').textContent=pad(s%60);
+  fill.style.width=(total?s/total*100:0)+'%';
+  const warn=s>0&&s<=60&&(running||s<total);
+  clock.classList.toggle('warn',warn);bar.classList.toggle('warn',warn||s===0);
+  clock.classList.toggle('done',s===0&&total>0);
+  document.title=(running||s<total)?`${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)} · Countdown`:'Countdown Timer';
+}
+function readInputs(){
+  let h=Math.min(5,Math.max(0,parseInt(ih.value)||0)),m=Math.min(59,Math.max(0,parseInt(im.value)||0)),s=Math.min(59,Math.max(0,parseInt(is.value)||0));
+  let t=Math.min(MAX,h*3600+m*60+s);
+  setInputs(t);return t;
+}
+function setInputs(t){ih.value=Math.floor(t/3600);im.value=Math.floor(t%3600/60);is.value=t%60}
+function setTime(t){stop();total=left=Math.min(MAX,t);beeped=false;setInputs(total);store.set('cd-total',total);render()}
+function lock(on){[ih,im,is,...document.querySelectorAll('#pre .btn')].forEach(e=>e.disabled=on)}
+let alarm=[];
+function silence(){alarm.forEach(o=>{try{o.stop()}catch(e){}});alarm=[]}
+function beep(){
+  if(!ac)return;silence();
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(ac.destination);
+  const master=ac.createGain();master.gain.value=1;master.connect(comp);
+  // buzzer: 5 rounds of 3 long blasts (about 10 seconds); any key or button stops it
+  for(let r=0;r<5;r++)for(let b=0;b<3;b++){
+    const t=ac.currentTime+r*2+b*.6;
+    [0,1].forEach(k=>{const o=ac.createOscillator(),g=ac.createGain();o.type=k?'sawtooth':'square';o.frequency.value=k?523:784;
+      o.connect(g);g.connect(master);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(k?.5:.8,t+.02);
+      g.gain.setValueAtTime(k?.5:.8,t+.45);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.start(t);o.stop(t+.52);alarm.push(o)});
+  }
+}
+document.addEventListener('pointerdown',silence);document.addEventListener('keydown',silence);
+function start(){
+  if(left<=0){const t=readInputs();if(!t)return;total=left=t;beeped=false}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  running=true;end=Date.now()+left*1000;lock(true);go.textContent='Pause';go.classList.add('pause');
+  tick=setInterval(()=>{left=(end-Date.now())/1000;if(left<=0){left=0;stop();if(!beeped){beeped=true;beep()}}render()},100);render();
+}
+function stop(){running=false;clearInterval(tick);go.textContent=left>0&&left<total?'Resume':'Start';go.classList.remove('pause');lock(running||(left>0&&left<total))}
+function reset(){stop();total=left=readInputs();beeped=false;lock(false);go.textContent='Start';render()}
+go.onclick=()=>running?(stop(),render()):start();
+$('reset').onclick=reset;
+$('pre').onclick=e=>{const b=e.target.closest('[data-s]');if(b&&!b.disabled)setTime(+b.dataset.s)};
+[ih,im,is].forEach(i=>i.addEventListener('change',()=>{if(!running)setTime(readInputs())}));
+function toggleFull(){
+  const on=!document.body.classList.contains('fs');
+  document.body.classList.toggle('fs',on);
+  try{if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+}
+$('full').onclick=toggleFull;
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('fs')});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();go.click()}
+  else if(e.key==='r'||e.key==='R')reset();
+  else if(e.key==='f'||e.key==='F')toggleFull();
+  else if(e.key==='Escape')document.body.classList.remove('fs');
+});
+const st=$('st'),msg=$('msg'),fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+{const n=new Date();st.value=pad(n.getHours())+':'+(n.getMinutes()<30?'00':'30')}
+function clockTick(){
+  $('nowT').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+  $('endT').innerHTML=running?`Ends at <b>${fmt(new Date(end))}</b>`:(left>0&&left<total?'Paused':'');
+}
+setInterval(clockTick,250);
+$('sync').onclick=()=>{
+  const [h,m]=st.value.split(':').map(Number);
+  if(isNaN(h)||isNaN(m)){msg.textContent='Enter the time the countdown started.';return}
+  const t=readInputs();if(!t){msg.textContent='Set a duration first.';return}
+  const s=new Date();s.setHours(h,m,0,0);
+  if(s.getTime()-Date.now()>12*3600e3)s.setDate(s.getDate()-1);
+  const e=s.getTime()+t*1000;
+  if(s.getTime()>Date.now()){msg.textContent=`${st.value} is later than now. Pick a start time that has passed, or press Start.`;return}
+  stop();total=t;beeped=false;left=(e-Date.now())/1000;
+  if(left<=0){left=0;render();msg.textContent=`A countdown that started at ${fmt(s)} ended at ${fmt(new Date(e))}.`;return}
+  msg.textContent=`Synced: started ${fmt(s)}, ends ${fmt(new Date(e))}.`;
+  start();
+};
+['l1','l2'].forEach(id=>{const el=$(id);el.value=store.get('cd-'+id)||'';el.addEventListener('input',()=>store.set('cd-'+id,el.value))});
+const saved=parseInt(store.get('cd-total'));
+setTime(saved>0&&saved<=MAX?saved:3600);
+}
+</script>
+</body>
+</html>
