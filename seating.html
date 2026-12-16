@@ -320,7 +320,9 @@ function mapHeader(h){
 // The roster row for a class: the one with the student's subject code, else the class's first row.
 function rosterFor(cls,code){
   const l=roster&&roster[cls.toUpperCase()];if(!l||!l.length)return null;
-  const c=(code||'').trim().toUpperCase();return(c&&l.find(x=>x.code&&x.code.toUpperCase()===c))||l[0];
+  // Rows without a location (examiner or note rows) only count when the class has no other row.
+  const withLoc=l.filter(x=>x.loc),pool=withLoc.length?withLoc:l;
+  const c=(code||'').trim().toUpperCase();return(c&&pool.find(x=>x.code&&x.code.toUpperCase()===c))||pool[0];
 }
 // One room per class. A roster location or Venue column puts classes that share it into one room.
 function pages(){
@@ -396,9 +398,12 @@ function build(){
   store.set('seat-export',exportDoc());
   const big=L.filter(C=>C.people.length>MAX);
   const odd=L.flatMap(P=>{const c=subCodes(P);return P.people.filter(p=>p.code&&c.length&&!c.includes(p.code)).map(p=>({...p,want:c.join(' or ')}))});
+  // One short line per class: how many students have a code that is not their room's, and which codes.
+  const oddBy={};odd.forEach(p=>{const k=p.cls+'|'+p.want;(oddBy[k]=oddBy[k]||{cls:p.cls,want:p.want,n:0,codes:new Set(),names:[]});oddBy[k].n++;oddBy[k].codes.add(p.code);oddBy[k].names.push(p.name)});
+  const oddText=Object.values(oddBy).map(g=>{const cs=[...g.codes];return ` Check ${g.cls||'class'}: ${g.n<=3?g.names.join(', '):g.n+' students'} ${g.n>1?'have':'has'} subject code ${cs.slice(0,3).join(', ')}${cs.length>3?' … '+cs[cs.length-1]:''}, not ${g.want} like the rest of the room.`+(cs.length>3?' The code seems to count up row by row, which Excel does when a cell is dragged down; copy the code into every row instead.':'')}).join('');
   $('msg').className=big.length||!hasCls||odd.length?'hint err':'hint';
   const noRoom=roster?[...new Set(L.flatMap(P=>P.classes).filter(c=>!(roster[c.toUpperCase()]||[]).length))]:[];
-  $('msg').textContent=`${files.map(f=>f.name).join(', ')}: ${total} student${total>1?'s':''} in ${L.length} room${L.length>1?'s':''}.`+(roster?` Roster: ${rosterName}.`:'')+(noRoom.length?` Not in the roster: ${noRoom.join(', ')}.`:'')+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'')+(hasCls?'':' No Class group column found, so seats show no class. Add one (see the sample file).')+(odd.length?` Check: ${odd.map(p=>`${p.name} (${p.code})`).join(', ')} ${odd.length>1?'have':'has'} a different subject code from their room (${[...new Set(odd.map(p=>p.want))].join(', ')}).`:'');
+  $('msg').textContent=`${files.map(f=>f.name).join(', ')}: ${total} student${total>1?'s':''} in ${L.length} room${L.length>1?'s':''}.`+(roster?` Roster: ${rosterName}.`:'')+(noRoom.length?` Not in the roster: ${noRoom.join(', ')}.`:'')+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'')+(hasCls?'':' No Class group column found, so seats show no class. Add one (see the sample file).')+(odd.length?oddText:'');
   $('q').dispatchEvent(new Event('input'));
 }
 const KEEP=['subj','short','code','blk','lvl','rm','order','bags','sort','adm'];
