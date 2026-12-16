@@ -15,15 +15,16 @@ A full-screen countdown timer for exams, events and presentations, in a single s
 
 ## Seat plan (`seating.html`)
 
-Open `seating.html`, or click **Seat plan** on the timer, and upload the class list as a CSV or Excel file. The page draws a printable classroom seating plan, and its **Countdown timer** button brings you back.
+Open `seating.html`, or click **Seat plan** on the timer, and upload the class list as a CSV or Excel file. The page draws a printable seating plan, and its **Countdown timer** button brings you back.
 
-- The list needs only the student's **Name** and **Admin No**. Headings are optional: without them, the first column is the name and the second is the admin number.
-- Each room gets a 5 × 6 grid (30 seats, numbered 1 to 30 in seating order), with **FRONT** and **BACK** bars and **BAGS** strips on both sides, or on the left or right only.
-- The title reads "Seating Plan for PC08, PC09, PC10" (up to 3 classes), then "Subject Name / Subject Code", then the venue as blk-level-room, e.g. "03-08-28 / Classroom". The first class is guessed from the file name.
+- The list needs three columns: **Name**, **Admin No** and **Class** (e.g. `PC08`). Press **Download sample CSV** for a file to copy. Headings are optional; without them the columns are read in that order.
+- The big title is the subject as "Subject name / Short name / Code", e.g. "Internet of Things Security / IOTS / CAN1C03". The classes in the file are listed under it, then the venue as blk-level-room, e.g. "03-08-28".
+- Each room gets a 5 × 6 grid of 30 seats, with **FRONT** and **BACK** bars and **BAGS** strips on both sides, or on the left or right only.
+- Each seat shows the student's class next to the seat number, e.g. `PC08 | 12`. Seats are numbered 1 to 30 in seating order.
 - By default, students fill column 1 from front to back, column 2 from back to front, and so on. You can also fill down each column, or across each row. Names can be sorted A to Z, and the admin number can be shown under each name.
 - Students over 30 are listed under the plan as "Not seated".
-- When classes share a room, add a **Class** column: each seat then shows its class, and the classes fill the title if the Class boxes are empty. For several rooms in one file, add a **Venue** column (e.g. `03-08-28`); each venue gets its own page.
-- Search by name or admin number to highlight a seat.
+- For several rooms in one file, add a **Venue** column (e.g. `03-08-28`); each venue gets its own page.
+- Search by name, admin number or class to highlight seats.
 - **Print** uses A4 landscape, one room per page. **Download seat plan (HTML)** saves a standalone page with search, print and a link to the timer.
 - Files are read in the browser and never uploaded. Excel files are read with [SheetJS](https://sheetjs.com) (Apache 2.0), bundled in `vendor/` so it works offline.
 
