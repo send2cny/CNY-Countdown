@@ -52,11 +52,11 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   .wrap{padding:0!important;gap:0!important}
   .sheet{box-shadow:none;padding:0;max-width:none;margin:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sheet+.sheet{break-before:page}
-  .sheet h2{font-size:30pt}.sheet .cls{font-size:18pt}.sheet .sub{font-size:17pt}
-  .bar{font-size:13pt}.bar.front{margin-top:6mm}.bar.back{margin-top:8mm}
+  .sheet h2{font-size:26pt}.sheet .cls{font-size:15pt}.sheet .sub{font-size:15pt}
+  .bar{font-size:13pt}.bar{padding:5px}.bar.front{margin-top:4mm}.bar.back{margin-top:5mm}
   .bags{width:9mm;font-size:11pt}
   table.seats{min-width:0}
-  .seats td{height:21mm;font-size:13.5pt}
+  .seats td{height:20mm;font-size:12pt;line-height:1.22;padding:4px 8px}
 }
 </style>
 <style>
@@ -96,7 +96,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 
 <section class="ctl noprint" aria-label="Seat plan settings">
   <div class="row">
-    <label class="drop" id="drop"><input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload the class list (CSV or Excel)</b><span>Name, admin number and class. Click to choose, or drop the file here.</span></label>
+    <label class="drop" id="drop"><input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload the class list (Excel or CSV)</b><span>Same columns as the sample: Semester, Subject code, Component name, Admission number, Student name, Class group. Click to choose, or drop the file here.</span></label>
   </div>
   <div class="row">
     <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Internet of Things Security"></label>
@@ -121,14 +121,16 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   <div class="acts">
     <button class="btn go" id="save" disabled>Download seat plan (HTML)</button>
     <button class="btn" id="print" disabled>Print</button>
-    <button class="btn" id="tpl">Download sample CSV</button>
+    <button class="btn" id="sign" disabled>Download sign sheet (Excel)</button>
+    <button class="btn" id="tpl">Download sample (Excel)</button>
     <button class="btn" id="clear" disabled>Clear</button>
   </div>
   <p class="hint" id="msg" role="status">No file loaded yet.</p>
   <details class="how">
     <summary>What the file should look like</summary>
-    <p>One student per row, with three columns headed <b>Name</b>, <b>Admin No</b> and <b>Class</b> (e.g. <code>PC08</code>). Press <b>Download sample CSV</b> for a file to copy. A room holds up to 30 students: 5 rows of 6 seats, numbered 1 to 30 in the seating order. Each seat shows the student's class next to the seat number, and the classes are listed under the title.</p>
-    <p>To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
+    <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and a last column (<b>Signature</b> or <b>Raw marks</b>, which is ignored). Headings may start with <code>*</code>. Press <b>Download sample (Excel)</b> for a file to copy.</p>
+    <p>The subject code fills in from the file, and the component and semester show under the title. When the class group is like <code>PC01; EC01</code>, the first group (<code>PC01</code>) is shown on the seat. A room holds up to 30 students, numbered 1 to 30 in the seating order.</p>
+    <p><b>Download sign sheet (Excel)</b> gives the same columns with <b>Signature</b> last, set to print on A4 landscape with tall rows for signing and the headings repeated on every page. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
     <p>The file is read in your browser and never uploaded anywhere.</p>
   </details>
 </section>
@@ -194,6 +196,9 @@ async function readFile(f){
     if(!clean.length)throw new Error('the file has no rows');
     rows=clean;fileName=f.name;
     store.set('seat-rows',JSON.stringify(rows));store.set('seat-file',fileName);
+    // Take the subject code from the file: the code most students have.
+    const n={};pages().forEach(P=>P.people.forEach(p=>{if(p.code)n[p.code]=(n[p.code]||0)+1}));
+    const top=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];if(top){$('code').value=top;store.set('seat-code',top)}
     build();
   }catch(e){
     msg.className='hint err';
@@ -210,12 +215,15 @@ drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files
 const FIELDS={
   name:/^(name|names|full ?name|student( name)?|student'?s name|candidate( name)?|pupil( name)?)$/,
   adm:/^(adm(in)?\.?|adm(in)?(istration)?[ _.]?(no\.?|number|num)|admission[ _.]?(no\.?|number)|index[ _.]?(no\.?|number)?|reg(istration)?[ _.]?(no\.?|number)|id|student[ _.]?id|no\.?)$/,
-  cls:/^(class|form|group|cg|class ?name)$/,
+  cls:/^(class|class ?group|form|group|cg|class ?name)$/,
+  sem:/^(semester|sem|term)$/,
+  code:/^(subject|module|course) ?code$/,
+  comp:/^(component( name)?|assessment( name)?)$/,
   venue:/^(venue|room|location|address|classroom|blk.*)$/
 };
 function mapHeader(h){
   const m={};
-  h.forEach((c,i)=>{const k=c.toLowerCase().replace(/\s+/g,' ').trim();for(const f in FIELDS)if(m[f]===undefined&&FIELDS[f].test(k)){m[f]=i;break}});
+  h.forEach((c,i)=>{const k=c.toLowerCase().replace(/^\*+/,'').replace(/\s+/g,' ').trim();for(const f in FIELDS)if(m[f]===undefined&&FIELDS[f].test(k)){m[f]=i;break}});
   return m;
 }
 // One page per venue (a single page when there is no Venue column).
@@ -223,18 +231,21 @@ function pages(){
   let h=mapHeader(rows[0]),body=rows.slice(1);
   if(h.name===undefined){h={name:0,adm:rows[0].length>1?1:undefined,cls:rows[0].length>2?2:undefined};body=rows}
   hasCls=h.cls!==undefined;
+  const get=(r,f)=>h[f]!==undefined?r[h[f]]||'':'';
   const map=new Map();
   for(const r of body){
-    const name=r[h.name]||'',adm=h.adm!==undefined?r[h.adm]:'';
+    const name=get(r,'name'),adm=get(r,'adm');
     if(!name&&!adm)continue;
-    const venue=(h.venue!==undefined&&r[h.venue])||'',cls=(h.cls!==undefined&&r[h.cls])||'';
-    if(!map.has(venue))map.set(venue,{venue,classes:[],people:[]});
-    const P=map.get(venue);
-    if(cls&&!P.classes.includes(cls))P.classes.push(cls);
-    P.people.push({name,adm,cls});
+    const venue=get(r,'venue'),clsFull=get(r,'cls'),cls=clsFull.split(/[;,/]/)[0].trim();
+    if(!map.has(venue))map.set(venue,{venue,classes:[],comps:[],sems:[],people:[]});
+    const P=map.get(venue),add=(k,v)=>{if(v&&!P[k].includes(v))P[k].push(v)};
+    add('classes',cls);add('comps',get(r,'comp'));add('sems',get(r,'sem'));
+    P.people.push({name,adm,cls,clsFull,sem:get(r,'sem'),code:get(r,'code'),comp:get(r,'comp')});
   }
   return [...map.values()].sort((a,b)=>a.venue.localeCompare(b.venue,undefined,{numeric:true}));
 }
+// The students of a page in seating order (file order, or A to Z).
+function ordered(P){const a=P.people.slice();if($('sort').checked)a.sort((x,y)=>x.name.localeCompare(y.name,undefined,{sensitivity:'base'}));return a}
 // Seat i (0-based, in seating order) -> [row from the front, column from the left]
 function place(i,order){
   if(order==='across')return[Math.floor(i/COLS),i%COLS];
@@ -252,8 +263,7 @@ const classList=P=>P.classes.join(', ');
 const subject=()=>['subj','short','code'].map(id=>$(id).value.trim()).filter(Boolean).join(' / ');
 function sheetHTML(C){
   const order=$('order').value,showAdm=$('adm').checked;
-  let people=C.people.slice();
-  if($('sort').checked)people.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+  const people=ordered(C);
   const grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
   // Seats are numbered 1 to 30 in the seating order, so student n sits in seat n.
   for(let i=0;i<MAX;i++){const[r,c]=place(i,order);grid[r][c]={n:i+1,p:people[i]}}
@@ -263,9 +273,9 @@ function sheetHTML(C){
     const no=`<span class="tag">${p.cls?`<span>${esc(p.cls)}</span>`:''}<span class="no" title="Seat ${n}">${n}</span></span>`;
     return`<td data-k="${esc((p.name+' '+p.adm+' '+p.cls).toLowerCase())}">${no}${esc(p.name)}${showAdm&&p.adm?`<small>${esc(p.adm)}</small>`:''}</td>`;
   }).join('')+'</tr>').join('');
-  const cls=classList(C),subj=subject(),addr=address(C),bags=$('bags').value;
+  const cls=classList(C),subj=subject(),addr=address(C),bags=$('bags').value,info=[subj?cls:'',C.comps.join(', '),C.sems.join(', ')].filter(Boolean).join(' · ');
   const bag='<div class="bags" aria-label="Bags">BAGS</div>';
-  return `<section class="sheet"><h2>${esc(subj||cls||'Seat plan')}</h2>${subj&&cls?`<p class="cls">${esc(cls)}</p>`:''}${addr?`<p class="sub">${esc(addr)}</p>`:''}`+
+  return `<section class="sheet"><h2>${esc(subj||cls||'Seat plan')}</h2>${info?`<p class="cls">${esc(info)}</p>`:''}${addr?`<p class="sub">${esc(addr)}</p>`:''}`+
     `<div class="bar front">▼ FRONT ▼</div>`+
     `<div class="room">${bags!=='right'?bag:''}<div class="scroll"><table class="seats"><tbody>${body}</tbody></table></div>${bags!=='left'?bag:''}</div>`+
     (extra.length?`<p class="over">Not seated (only ${MAX} seats): ${extra.map(p=>esc(p.name)).join(', ')}</p>`:'')+
@@ -274,15 +284,16 @@ function sheetHTML(C){
 let last='',lastTitle='';
 function build(){
   const has=!!rows;
-  ['save','print','clear'].forEach(id=>$(id).disabled=!has);
+  ['save','print','clear','sign'].forEach(id=>$(id).disabled=!has);
   if(!has){$('plan').innerHTML='<div class="blank">Upload a class list to see the seat plan here.</div>';$('msg').className='hint';$('msg').textContent='No file loaded yet.';return}
   const L=pages(),total=L.reduce((n,C)=>n+C.people.length,0);
   if(!total){$('plan').innerHTML='<div class="blank">No names found in '+esc(fileName)+'.</div>';$('msg').className='hint err';$('msg').textContent='No names found. Check the first column holds the names, or head it "Name".';return}
   last=L.map(sheetHTML).join('');$('plan').innerHTML=last;
   lastTitle=['Seat plan',$('code').value.trim()||$('short').value.trim()||$('subj').value.trim(),L.length===1?classList(L[0]).replace(/,\s*/g,'-'):''].filter(Boolean).join(' ');
   const big=L.filter(C=>C.people.length>MAX);
-  $('msg').className=big.length||!hasCls?'hint err':'hint';
-  $('msg').textContent=`${fileName}: ${total} student${total>1?'s':''}${L.length>1?' in '+L.length+' venues':''}.`+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'')+(hasCls?'':' No Class column found, so seats show no class. Add a column headed "Class" (see the sample CSV).');
+  const code=$('code').value.trim(),odd=L.flatMap(P=>P.people.filter(p=>p.code&&code&&p.code!==code));
+  $('msg').className=big.length||!hasCls||odd.length?'hint err':'hint';
+  $('msg').textContent=`${fileName}: ${total} student${total>1?'s':''}${L.length>1?' in '+L.length+' venues':''}.`+(big.length?` ${big.map(C=>(C.venue||'This room')+' has '+C.people.length).join(', ')}; only ${MAX} fit, the rest are listed under the plan.`:'')+(hasCls?'':' No Class group column found, so seats show no class. Add one (see the sample file).')+(odd.length?` Check: ${odd.map(p=>`${p.name} (${p.code})`).join(', ')} ${odd.length>1?'have':'has'} a different subject code from ${code}.`:'');
   $('q').dispatchEvent(new Event('input'));
 }
 const KEEP=['subj','short','code','blk','lvl','rm','order','bags','sort','adm'];
@@ -299,10 +310,55 @@ $('save').onclick=()=>{
   download(t.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')+'.html','text/html',doc);
 };
 $('print').onclick=()=>window.print();
-$('tpl').onclick=()=>download('seat-plan-sample.csv','text/csv',['Name,Admin No,Class',
-  'Alex Tan Wei Ming,2301001A,PC08','Bella Lim Hui Min,2301002B,PC08','Chandra Kumar,2301003C,PC08','Daniel Ong Jun Jie,2301004D,PC08',
-  'Ethan Goh Kai Wen,2301005E,PC09','Farah Binte Ahmad,2301006F,PC09','Grace Chua Xin Yi,2301007G,PC09','"Lee Hao Ran, Henry",2301008H,PC09',
-  'Isaac Ng Zhi Hao,2301009J,PC10','Jasmine Tay Li Ting,2301010K,PC10'].join('\r\n')+'\r\n');
+// ---------- Excel files: a small .xlsx writer, so the sheet carries A4 landscape print settings ----------
+const XHEAD=['*Semester','*Subject code','*Component name','*Admission number','Student name','Class group','Signature'];
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
+function zip(files){
+  const enc=new TextEncoder(),out=[],cen=[];let off=0;
+  for(const [name,text] of files){
+    const n=enc.encode(name),d=enc.encode(text),c=crc32(d),h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+    e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(14,33,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,n.length,true);e.setUint32(42,off,true);
+    out.push(new Uint8Array(h.buffer),n,d);cen.push(new Uint8Array(e.buffer),n);off+=30+n.length+d.length;
+  }
+  const size=cen.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
+  return new Blob([...out,...cen,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xe=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function xlsx(data,title){
+  const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const W=[29,12,17,18,38,13,46],col=i=>String.fromCharCode(65+i);
+  const rowsX=data.map((r,ri)=>`<row r="${ri+1}" ht="${ri?32:22}" customHeight="1">`+r.map((v,ci)=>`<c r="${col(ci)}${ri+1}" s="${ri?2:1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')+'</row>').join('');
+  const sheet=X+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${col(W.length-1)}${data.length}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`+
+    `<cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsX}</sheetData>`+
+    `<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.7" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>`+
+    `<headerFooter><oddHeader>&amp;C&amp;"-,Bold"&amp;14${xe(title.replace(/&/g,'&&'))}</oddHeader><oddFooter>&amp;CPage &amp;P of &amp;N</oddFooter></headerFooter></worksheet>`;
+  const thin='<left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/>';
+  return zip([
+    ['[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',X+`<workbook ${NS}><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Sheet1!$1:$1</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',X+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${thin}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml',sheet]
+  ]);
+}
+function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const fileSafe=t=>t.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-');
+$('sign').onclick=()=>{
+  const L=pages(),code=$('code').value.trim(),data=[XHEAD];
+  L.forEach(P=>ordered(P).forEach(p=>data.push([p.sem,p.code||code,p.comp,p.adm,p.name,p.clsFull,''])));
+  const comps=[...new Set(L.flatMap(P=>P.comps))].join(', '),classes=[...new Set(L.flatMap(P=>P.classes))];
+  const title=[subject(),comps,L.length===1?address(L[0]):'','Signature sheet'].filter(Boolean).join(' · ');
+  saveBlob(fileSafe(['Sign sheet',code,classes.join('-')].filter(Boolean).join(' '))+'.xlsx',xlsx(data,title));
+};
+$('tpl').onclick=()=>{
+  const S='AY2026/2027 October Semester',fake=[['2601001A','ALEX TAN WEI MING','PC08; EC01'],['2601002B','BELLA LIM HUI MIN','PC08; EC01'],['2601003C','CHANDRA KUMAR S/O RAJAN','PC08; EC01'],['2601004D','DANIEL ONG JUN JIE','PC08; EC01'],['2601005E','ETHAN GOH KAI WEN','PC08; EC01'],
+    ['2601006F','FARAH BINTE AHMAD','PC09; EC01'],['2601007G','GRACE CHUA XIN YI','PC09; EC01'],['2601008H','LEE HAO RAN, HENRY','PC09; EC01'],['2601009J','ISAAC NG ZHI HAO','PC09; EC01'],['2601010K','JASMINE TAY LI TING','PC09; EC01']];
+  saveBlob('seat-plan-sample.xlsx',xlsx([XHEAD,...fake.map(([a,n,c])=>[S,'CAN1C03','Test I',a,n,c,''])],'Sample: Internet of Things Security / IOTS / CAN1C03 · Test I · Signature sheet'));
+};
 $('clear').onclick=()=>{rows=null;fileName='';['seat-rows','seat-file'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------
