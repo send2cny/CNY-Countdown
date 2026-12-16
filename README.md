@@ -1,4 +1,4 @@
-# TP Countdown
+# CNY Countdown
 
 A full-screen countdown timer for exams, events and presentations, in a single self-contained HTML file. Open `index.html` in any modern browser; no install or server needed.
 
