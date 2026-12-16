@@ -23,7 +23,7 @@ Open `seating.html` and upload the class lists. The page draws a seat plan for e
 ### Batch upload and invigilation roster
 
 - **Class lists:** choose or drop any number of files at once, or one file with many classes. Each class becomes its own room. Uploading a file with the same name again replaces it.
-- **Invigilation roster (optional):** a sheet with the columns **Date**, **Location**, **Subject**, **Class #** and **Invigilator** (title rows above the headings are fine). Each class takes its location (`03-08-35 / Classroom` becomes `03-08-35`), date and invigilator from it. The date is shown on the seat plan and timer; the invigilator's name is not shown on the plan, it only names the room package file and appears in the room list. Classes sharing a location share a room. Rows without a matching class list, like examiners or spares, are ignored. The roster's subject fills in the short name.
+- **Invigilation roster (optional):** a sheet with the columns **Date**, **Location**, **Subject**, **Subject Short Name**, **Subject Code**, **Class #** and **Invigilator** (title rows above the headings are fine). Each class takes its location (`03-08-35 / Classroom` becomes `03-08-35`), date and invigilator from it. The date is shown on the seat plan and timer; the invigilator's name is not shown on the plan, it only names the room package file and appears in the room list. Classes sharing a location share a room. Rows without a matching class list, like examiners or spares, are ignored. The roster's Subject, Subject Short Name and Subject Code fill in the plan's title (Subject name / Short name / Code). An older roster with only a short Subject (e.g. `SMWS`) still works: it fills in the short name.
 - The room list shows each room's location, classes, number of students, date and invigilator, and flags classes missing from the roster.
 
 ### Room packages
@@ -50,7 +50,7 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 
 ### Seating plan
 
-- The big title is "Subject name / Short name / Code", e.g. "Smart Widget Systems / SMWS / ZZW1X01". The code fills in from the file, and you type the name and short name.
+- The big title is "Subject name / Short name / Code", e.g. "Smart Widget Systems / SMWS / ZZW1X01". All three fill in from the roster; without a roster the code comes from the class list and you type the name and short name.
 - Under the title are the classes, component and semester (e.g. "PC08 · Test I · AY2026/2027 October Semester"), then the venue as blk-level-room, e.g. "03-08-28".
 - Each room gets a 5 × 6 grid of 30 seats, with **FRONT** and **BACK** bars and **BAGS** strips on both sides, or on the left or right only.
 - Each seat shows the student's class next to the seat number, e.g. `PC08 | 12`. For a class group like `PC08; EC01`, the first group is shown. Seats are numbered 1 to 30 in seating order.
