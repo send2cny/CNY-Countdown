@@ -138,7 +138,7 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
 <section class="ctl noprint" aria-label="Seat plan settings">
   <div class="row">
     <label class="drop" id="drop"><input id="file" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Upload class lists (Excel or CSV)</b><span>One or more files, same columns as the sample. Each class becomes its own room. Click to choose, or drop the files here.</span></label>
-    <label class="drop" id="drop2"><input id="roster" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Invigilation roster (optional)</b><span>Columns Location, Subject, Class #, Invigilator. Sets each class's room and invigilator.</span></label>
+    <label class="drop" id="drop2"><input id="roster" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv"><b>Invigilation roster (optional, Excel or CSV)</b><span>Columns Location, Subject, Class #, Invigilator. Sets each class's room and invigilator.</span></label>
   </div>
   <div class="row">
     <label class="f">Subject name<input id="subj" class="w" maxlength="80" placeholder="Internet of Things Security"></label>
@@ -164,14 +164,15 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
     <button class="btn go" id="zipall" disabled>Download all room packages (ZIP)</button>
     <button class="btn" id="print" disabled>Print sign sheet</button>
     <button class="btn" id="sign" disabled>Download sign sheet (Excel)</button>
-    <button class="btn" id="tpl">Download sample (Excel)</button>
+    <button class="btn" id="tpl">Sample ClassList</button>
+    <button class="btn" id="tplr">Sample Roster</button>
     <button class="btn" id="clear" disabled>Clear</button>
   </div>
   <p class="hint" id="msg" role="status">No file loaded yet.</p>
   <div id="rooms"></div>
   <details class="how">
     <summary>What the file should look like</summary>
-    <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and <b>Remarks</b> (optional; a <b>Raw marks</b> column is ignored). Headings may start with <code>*</code>. Press <b>Download sample (Excel)</b> for a file to copy.</p>
+    <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and <b>Remarks</b> (optional; a <b>Raw marks</b> column is ignored). Headings may start with <code>*</code>. Press <b>Sample ClassList</b> for a class list to copy, and <b>Sample Roster</b> for an invigilation roster.</p>
     <p>Upload all the class lists at once (or one file with many classes). Each class becomes its own room. With the invigilation roster, each class takes its location (<code>03-08-35 / Classroom</code> becomes <code>03-08-35</code>) and invigilator from it, and classes sharing a location share a room. Without it, a <b>Venue</b> column does the same.</p>
     <p><b>Room packages</b>: each room gets one HTML file with its seat plan and the countdown timer, for the invigilator to open on the classroom laptop. The <b>Seat plan</b> button (or the P key) switches between them, and the countdown keeps running. Download one room's package from the list, or all of them as a ZIP.</p>
     <p>The subject code fills in from the file, and the component and semester show under the title. When the class group is like <code>PC01; EC01</code>, the first group (<code>PC01</code>) is shown on the seat. A room holds up to 30 students, numbered 1 to 30 in the seating order.</p>
@@ -493,8 +494,14 @@ $('sign').onclick=()=>{
 $('tpl').onclick=()=>{
   const S='AY2026/2027 October Semester',fake=[['2601001A','ALEX TAN WEI MING','PC08; EC01'],['2601002B','BELLA LIM HUI MIN','PC08; EC01'],['2601003C','CHANDRA KUMAR S/O RAJAN','PC08; EC01'],['2601004D','DANIEL ONG JUN JIE','PC08; EC01'],['2601005E','ETHAN GOH KAI WEN','PC08; EC01'],
     ['2601006F','FARAH BINTE AHMAD','PC09; EC01'],['2601007G','GRACE CHUA XIN YI','PC09; EC01'],['2601008H','LEE HAO RAN, HENRY','PC09; EC01'],['2601009J','ISAAC NG ZHI HAO','PC09; EC01'],['2601010K','JASMINE TAY LI TING','PC09; EC01']];
-  saveBlob('seat-plan-sample.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
+  saveBlob('Sample-ClassList.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
 };
+// Sample roster for the made-up classes in the sample class list.
+$('tplr').onclick=()=>saveBlob('Sample-Roster.xlsx',xlsx([['Location','Subject','Class #','Invigilator','Invigilator Dept','Remark'],
+  ['','IOTS','','Examiner Name','ABC','Examiner'],
+  ['03-08-28 / Classroom','IOTS','PC08','Invigilator One','ABC',''],
+  ['03-08-30 / Classroom','IOTS','PC09','Invigilator Two','DEF','Replaced Invigilator Three'],
+  ['03-08-32 / Classroom','IOTS','Spare','','','Back up']],'Sample invigilation roster for the seat plan',{widths:[24,10,9,24,16,28],headH:22,rowH:20}));
 $('clear').onclick=()=>{rows=null;files=[];roster=null;rosterName='';['seat-rows','seat-file','seat-files','seat-roster','seat-export'].forEach(store.del);$('q').value='';build()};
 
 // ---------- restore last session ----------

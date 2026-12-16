@@ -45,7 +45,7 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 | AY2026/2027 October Semester | CAN1C03 | Test I | 2601001A | ALEX TAN WEI MING | PC08; EC01 | |
 
 - **Remarks** is optional and carries over to the sign sheet. A **Raw marks** column from the original sheet is ignored.
-- **Download sample (Excel)** gives a filled-in example with made-up students.
+- **Sample ClassList** gives a filled-in class list with made-up students, and **Sample Roster** a matching invigilation roster. Both class lists and the roster can be Excel (`.xlsx`, `.xls`, `.ods`) or CSV.
 - Older lists with just **Name**, **Admin No** and **Class** columns still work.
 
 ### Seating plan
