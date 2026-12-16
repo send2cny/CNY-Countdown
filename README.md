@@ -21,11 +21,11 @@ Open `seating.html`, or click **Seat plan** on the timer, and upload the class l
 
 Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 
-| *Semester | *Subject code | *Component name | *Admission number | Student name | Class group | Signature |
+| *Semester | *Subject code | *Component name | *Admission number | Student name | Class group | Remarks |
 | --- | --- | --- | --- | --- | --- | --- |
 | AY2026/2027 October Semester | CAN1C03 | Test I | 2601001A | ALEX TAN WEI MING | PC08; EC01 | |
 
-- The last column (**Signature**, or **Raw marks** from the original sheet) is ignored on import.
+- **Remarks** is optional and carries over to the sign sheet. A **Raw marks** column from the original sheet is ignored.
 - **Download sample (Excel)** gives a filled-in example with made-up students.
 - Older lists with just **Name**, **Admin No** and **Class** columns still work.
 
@@ -42,14 +42,15 @@ Excel (`.xlsx`) or CSV, with the same columns as the mark-entry sheet:
 
 ### Sign sheet
 
-**Download sign sheet (Excel)** saves the list in the format above, with an empty **Signature** column, ready to print for students to sign:
+**Download sign sheet (Excel)** saves a sheet for students to sign, in seat order:
 
-- A4 landscape, fitted to the page width
-- Tall rows with borders
+| Seat No | Class | Admission number | Student name | Remarks | Signature |
+| --- | --- | --- | --- | --- | --- |
+
+- A4 portrait at 100%, with all 30 seats on one page
+- Each venue starts on a new page, and students over 30 are marked "Not seated" on the next page
 - The heading row repeated on every page
 - A page header with the subject, component and venue, and page numbers in the footer
-
-Students are listed in the same order as on the seating plan.
 
 Files are read in the browser and never uploaded. Excel files are read with [SheetJS](https://sheetjs.com) (Apache 2.0), bundled in `vendor/` so it works offline. Excel files are written by the page itself.
 

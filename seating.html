@@ -128,9 +128,9 @@ table.seats{width:100%;min-width:560px;border-collapse:collapse;table-layout:fix
   <p class="hint" id="msg" role="status">No file loaded yet.</p>
   <details class="how">
     <summary>What the file should look like</summary>
-    <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and a last column (<b>Signature</b> or <b>Raw marks</b>, which is ignored). Headings may start with <code>*</code>. Press <b>Download sample (Excel)</b> for a file to copy.</p>
+    <p>Use the same columns as the school's mark-entry sheet, with headings in the first row: <b>Semester</b>, <b>Subject code</b>, <b>Component name</b>, <b>Admission number</b>, <b>Student name</b>, <b>Class group</b> and <b>Remarks</b> (optional; a <b>Raw marks</b> column is ignored). Headings may start with <code>*</code>. Press <b>Download sample (Excel)</b> for a file to copy.</p>
     <p>The subject code fills in from the file, and the component and semester show under the title. When the class group is like <code>PC01; EC01</code>, the first group (<code>PC01</code>) is shown on the seat. A room holds up to 30 students, numbered 1 to 30 in the seating order.</p>
-    <p><b>Download sign sheet (Excel)</b> gives the same columns with <b>Signature</b> last, set to print on A4 landscape with tall rows for signing and the headings repeated on every page. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
+    <p><b>Download sign sheet (Excel)</b> lists the students in seat order with columns <b>Seat No</b>, <b>Class</b>, <b>Admission number</b>, <b>Student name</b>, <b>Remarks</b> (filled from the upload) and <b>Signature</b>, set to print on A4 portrait with all 30 students on one page. To make plans for several rooms from one file, add a <b>Venue</b> column such as <code>03-08-28</code>; each venue gets its own page.</p>
     <p>The file is read in your browser and never uploaded anywhere.</p>
   </details>
 </section>
@@ -216,6 +216,7 @@ const FIELDS={
   name:/^(name|names|full ?name|student( name)?|student'?s name|candidate( name)?|pupil( name)?)$/,
   adm:/^(adm(in)?\.?|adm(in)?(istration)?[ _.]?(no\.?|number|num)|admission[ _.]?(no\.?|number)|index[ _.]?(no\.?|number)?|reg(istration)?[ _.]?(no\.?|number)|id|student[ _.]?id|no\.?)$/,
   cls:/^(class|class ?group|form|group|cg|class ?name)$/,
+  rem:/^(remarks?|notes?|comments?)$/,
   sem:/^(semester|sem|term)$/,
   code:/^(subject|module|course) ?code$/,
   comp:/^(component( name)?|assessment( name)?)$/,
@@ -240,7 +241,7 @@ function pages(){
     if(!map.has(venue))map.set(venue,{venue,classes:[],comps:[],sems:[],people:[]});
     const P=map.get(venue),add=(k,v)=>{if(v&&!P[k].includes(v))P[k].push(v)};
     add('classes',cls);add('comps',get(r,'comp'));add('sems',get(r,'sem'));
-    P.people.push({name,adm,cls,clsFull,sem:get(r,'sem'),code:get(r,'code'),comp:get(r,'comp')});
+    P.people.push({name,adm,cls,clsFull,sem:get(r,'sem'),code:get(r,'code'),comp:get(r,'comp'),rem:get(r,'rem')});
   }
   return [...map.values()].sort((a,b)=>a.venue.localeCompare(b.venue,undefined,{numeric:true}));
 }
@@ -311,7 +312,9 @@ $('save').onclick=()=>{
 };
 $('print').onclick=()=>window.print();
 // ---------- Excel files: a small .xlsx writer, so the sheet carries A4 landscape print settings ----------
-const XHEAD=['*Semester','*Subject code','*Component name','*Admission number','Student name','Class group','Signature'];
+// Upload format (the mark-entry sheet, with Remarks in place of Raw marks) and the sign sheet's columns.
+const XHEAD=['*Semester','*Subject code','*Component name','*Admission number','Student name','Class group','Remarks'];
+const SHEAD=['Seat No','Class','Admission number','Student name','Remarks','Signature'];
 const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
 function zip(files){
@@ -327,37 +330,44 @@ function zip(files){
   return new Blob([...out,...cen,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 const xe=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function xlsx(data,title){
+function xlsx(data,title,o){
   const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-  const W=[30,15,19,20,38,14,44],col=i=>String.fromCharCode(65+i);
-  const rowsX=data.map((r,ri)=>`<row r="${ri+1}" ht="${ri?32:30}" customHeight="1">`+r.map((v,ci)=>`<c r="${col(ci)}${ri+1}" s="${ri?2:1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')+'</row>').join('');
-  const sheet=X+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${col(W.length-1)}${data.length}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`+
+  const W=o.widths,col=i=>String.fromCharCode(65+i),mid=o.center||[];
+  const rowsX=data.map((r,ri)=>`<row r="${ri+1}" ht="${ri?o.rowH:o.headH}" customHeight="1">`+r.map((v,ci)=>`<c r="${col(ci)}${ri+1}" s="${ri?(mid.includes(ci)?3:2):1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')+'</row>').join('');
+  const sheet=X+`<worksheet ${NS}>${o.fitH===undefined?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':''}<dimension ref="A1:${col(W.length-1)}${data.length}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`+
     `<cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsX}</sheetData>`+
-    `<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.7" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>`+
-    `<headerFooter><oddHeader>&amp;C&amp;"-,Bold"&amp;14${xe(title.replace(/&/g,'&&'))}</oddHeader><oddFooter>&amp;CPage &amp;P of &amp;N</oddFooter></headerFooter></worksheet>`;
+    `<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.7" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.portrait?'portrait':'landscape'}" ${o.fitH===undefined?'fitToWidth="1" fitToHeight="0"':'scale="100"'}/>`+
+    `<headerFooter><oddHeader>&amp;C&amp;"-,Bold"&amp;14${xe(title.replace(/&/g,'&&'))}</oddHeader><oddFooter>&amp;CPage &amp;P of &amp;N</oddFooter></headerFooter>${o.breaks&&o.breaks.length?`<rowBreaks count="${o.breaks.length}" manualBreakCount="${o.breaks.length}">${o.breaks.map(r=>`<brk id="${r}" min="0" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
   const thin='<left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/>';
   return zip([
     ['[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ['_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml',X+`<workbook ${NS}><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Sheet1!$1:$1</definedName></definedNames></workbook>`],
     ['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml',X+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${thin}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/styles.xml',X+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${thin}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" shrinkToFit="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" shrinkToFit="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
     ['xl/worksheets/sheet1.xml',sheet]
   ]);
 }
 function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 const fileSafe=t=>t.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-');
+// Sign sheet: A4 portrait at 100% (no fit-to-page, which would make Excel ignore the page breaks).
+// Columns add up to the printable width, and a heading plus 30 rows fit the printable height.
 $('sign').onclick=()=>{
-  const L=pages(),code=$('code').value.trim(),data=[XHEAD];
-  L.forEach(P=>ordered(P).forEach(p=>data.push([p.sem,p.code||code,p.comp,p.adm,p.name,p.clsFull,''])));
+  const L=pages(),code=$('code').value.trim(),data=[SHEAD],breaks=[];
+  L.forEach((P,i)=>{
+    if(i)breaks.push(data.length);
+    const list=ordered(P);
+    list.forEach((p,n)=>data.push([n<MAX?String(n+1):'Not seated',p.cls,p.adm,p.name,p.rem,'']));
+  });
   const comps=[...new Set(L.flatMap(P=>P.comps))].join(', '),classes=[...new Set(L.flatMap(P=>P.classes))];
   const title=[subject(),comps,L.length===1?address(L[0]):'','Signature sheet'].filter(Boolean).join(' · ');
-  saveBlob(fileSafe(['Sign sheet',code,classes.join('-')].filter(Boolean).join(' '))+'.xlsx',xlsx(data,title));
+  saveBlob(fileSafe(['Sign sheet',code,classes.join('-')].filter(Boolean).join(' '))+'.xlsx',
+    xlsx(data,title,{portrait:true,widths:[7,8,11,34,13,20],center:[0,1,2],headH:30,rowH:23,fitH:null,breaks}));
 };
 $('tpl').onclick=()=>{
   const S='AY2026/2027 October Semester',fake=[['2601001A','ALEX TAN WEI MING','PC08; EC01'],['2601002B','BELLA LIM HUI MIN','PC08; EC01'],['2601003C','CHANDRA KUMAR S/O RAJAN','PC08; EC01'],['2601004D','DANIEL ONG JUN JIE','PC08; EC01'],['2601005E','ETHAN GOH KAI WEN','PC08; EC01'],
     ['2601006F','FARAH BINTE AHMAD','PC09; EC01'],['2601007G','GRACE CHUA XIN YI','PC09; EC01'],['2601008H','LEE HAO RAN, HENRY','PC09; EC01'],['2601009J','ISAAC NG ZHI HAO','PC09; EC01'],['2601010K','JASMINE TAY LI TING','PC09; EC01']];
-  saveBlob('seat-plan-sample.xlsx',xlsx([XHEAD,...fake.map(([a,n,c])=>[S,'CAN1C03','Test I',a,n,c,''])],'Sample: Internet of Things Security / IOTS / CAN1C03 · Test I · Signature sheet'));
+  saveBlob('seat-plan-sample.xlsx',xlsx([XHEAD,...fake.map(([a,n,c],i)=>[S,'CAN1C03','Test I',a,n,c,i===2?'Extra time 15 min':''])],'Sample class list for the seat plan',{widths:[30,15,19,20,38,14,30],headH:30,rowH:20}));
 };
 $('clear').onclick=()=>{rows=null;fileName='';['seat-rows','seat-file'].forEach(store.del);$('q').value='';build()};
 
